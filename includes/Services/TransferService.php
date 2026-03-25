@@ -121,7 +121,7 @@ class TransferService
         }
 
         // 7. Audit log.
-        $this->audit->log('created', 'transfer', $id, $insertData);
+        $this->audit->log('created', 'transfer', $id, null, $insertData);
 
         return $id;
     }

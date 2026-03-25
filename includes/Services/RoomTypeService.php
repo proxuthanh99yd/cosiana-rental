@@ -35,7 +35,7 @@ class RoomTypeService
 
         $id = $this->repository->insert($validated);
 
-        $this->audit->log('created', 'room_type', $id, $validated);
+        $this->audit->log('created', 'room_type', $id, null, $validated);
 
         return $id;
     }
@@ -47,7 +47,7 @@ class RoomTypeService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validate($data);
 
@@ -57,7 +57,7 @@ class RoomTypeService
 
         $this->repository->update($id, $validated);
 
-        $this->audit->log('updated', 'room_type', $id, $validated);
+        $this->audit->log('updated', 'room_type', $id, $before, $validated);
     }
 
     /**
@@ -67,11 +67,11 @@ class RoomTypeService
      */
     public function delete(int $id): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'room_type', $id);
+        $this->audit->log('deleted', 'room_type', $id, $before);
     }
 
     /**

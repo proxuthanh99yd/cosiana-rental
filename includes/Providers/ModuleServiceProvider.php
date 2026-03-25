@@ -270,6 +270,7 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(AuditLogService::class),
                 $c->make(PaymentService::class),
                 $c->make(PaymentPolicy::class),
+                $c->make(EventDispatcherInterface::class),
             );
         });
 

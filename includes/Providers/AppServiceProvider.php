@@ -16,7 +16,6 @@ use Cosiana\Admin\Controllers\RoomTypeController;
 use Cosiana\Admin\Controllers\TenantController;
 use Cosiana\Admin\Controllers\TransferController;
 use Cosiana\Admin\Controllers\UnitController;
-use Cosiana\Core\Events\EventDispatcher;
 use Cosiana\Core\Http\Router;
 use Cosiana\Core\Logging\Logger;
 use Cosiana\Core\ServiceProvider;
@@ -27,10 +26,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->container->singleton(Logger::class, function () {
             return new Logger('cosiana-rental');
-        });
-
-        $this->container->singleton(EventDispatcher::class, function () {
-            return new EventDispatcher('cosiana_rental_');
         });
 
         $this->container->singleton(Router::class, function ($c) {

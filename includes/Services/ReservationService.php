@@ -45,7 +45,7 @@ class ReservationService
 
         $id = $this->repository->insert($validated);
 
-        $this->audit->log('created', 'reservation', $id, $validated);
+        $this->audit->log('created', 'reservation', $id, null, $validated);
 
         return $id;
     }
@@ -57,7 +57,7 @@ class ReservationService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validate($data);
 
@@ -73,7 +73,7 @@ class ReservationService
 
         $this->repository->update($id, $validated);
 
-        $this->audit->log('updated', 'reservation', $id, $validated);
+        $this->audit->log('updated', 'reservation', $id, $before, $validated);
     }
 
     /**
@@ -94,7 +94,7 @@ class ReservationService
 
         $this->unitRepo->updateStatus((int) $reservation['unit_id'], 'reserved');
 
-        $this->audit->log('confirmed', 'reservation', $id);
+        $this->audit->log('confirmed', 'reservation', $id, $reservation);
     }
 
     /**
@@ -119,7 +119,7 @@ class ReservationService
 
         $this->unitRepo->updateStatus((int) $reservation['unit_id'], 'available');
 
-        $this->audit->log('cancelled', 'reservation', $id);
+        $this->audit->log('cancelled', 'reservation', $id, $reservation);
     }
 
     /**
@@ -127,11 +127,11 @@ class ReservationService
      */
     public function delete(int $id): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'reservation', $id);
+        $this->audit->log('deleted', 'reservation', $id, $before);
     }
 
     /**

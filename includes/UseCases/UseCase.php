@@ -40,6 +40,6 @@ abstract class UseCase
         ?array $before = null,
         ?array $after = null,
     ): void {
-        $this->audit->log($action, $entity, $entityId, $after ?? []);
+        $this->audit->log($action, $entity, $entityId, $before, $after);
     }
 }

@@ -38,7 +38,7 @@ class UnitService
 
         $id = $this->repository->insert($validated);
 
-        $this->audit->log('created', 'unit', $id, $validated);
+        $this->audit->log('created', 'unit', $id, null, $validated);
 
         return $id;
     }
@@ -50,7 +50,7 @@ class UnitService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validate($data);
 
@@ -62,7 +62,7 @@ class UnitService
 
         $this->repository->update($id, $validated);
 
-        $this->audit->log('updated', 'unit', $id, $validated);
+        $this->audit->log('updated', 'unit', $id, $before, $validated);
     }
 
     /**
@@ -72,11 +72,11 @@ class UnitService
      */
     public function delete(int $id): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'unit', $id);
+        $this->audit->log('deleted', 'unit', $id, $before);
     }
 
     /**

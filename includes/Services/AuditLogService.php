@@ -18,20 +18,26 @@ class AuditLogService
     /**
      * Log an audit event to the database and logger.
      *
-     * @param array<string, mixed> $metadata
+     * @param array<string, mixed>|null $before Entity state before mutation
+     * @param array<string, mixed>|null $after  Entity state after mutation / metadata
      */
-    public function log(string $action, string $entityType, int $entityId, array $metadata = []): void
-    {
+    public function log(
+        string $action,
+        string $entityType,
+        int    $entityId,
+        ?array $before = null,
+        ?array $after = null,
+    ): void {
         $userId = get_current_user_id();
 
         $this->repository->insert([
-            'action'     => $action,
-            'entity'     => $entityType,
-            'entity_id'  => $entityId,
-            'before_data' => null,
-            'after_data'  => !empty($metadata) ? wp_json_encode($metadata) : null,
-            'user_id'    => $userId ?: null,
-            'created_at' => wp_date('Y-m-d H:i:s'),
+            'action'      => $action,
+            'entity'      => $entityType,
+            'entity_id'   => $entityId,
+            'before_data' => $before !== null ? wp_json_encode($before) : null,
+            'after_data'  => $after !== null ? wp_json_encode($after) : null,
+            'user_id'     => $userId ?: null,
+            'created_at'  => wp_date('Y-m-d H:i:s'),
         ]);
 
         $this->logger->info(sprintf(
@@ -40,7 +46,7 @@ class AuditLogService
             $action,
             $entityType,
             $entityId
-        ), $metadata);
+        ), $after ?? []);
     }
 
     /**

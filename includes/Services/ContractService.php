@@ -78,7 +78,7 @@ class ContractService
 
         $this->unitRepo->updateStatus((int) $validated['unit_id'], 'occupied');
 
-        $this->audit->log('created', 'contract', $id, $insertData);
+        $this->audit->log('created', 'contract', $id, null, $insertData);
 
         return $id;
     }
@@ -92,7 +92,7 @@ class ContractService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validateUpdate($data);
 
@@ -105,7 +105,7 @@ class ContractService
 
         $this->repository->update($id, $updateData);
 
-        $this->audit->log('updated', 'contract', $id, $updateData);
+        $this->audit->log('updated', 'contract', $id, $before, $updateData);
     }
 
     /**
@@ -129,7 +129,7 @@ class ContractService
 
         $this->unitRepo->updateStatus((int) $contract['unit_id'], 'available');
 
-        $this->audit->log('terminated', 'contract', $id);
+        $this->audit->log('terminated', 'contract', $id, $contract);
     }
 
     /**
@@ -150,7 +150,7 @@ class ContractService
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'contract', $id);
+        $this->audit->log('deleted', 'contract', $id, $contract);
     }
 
     /**

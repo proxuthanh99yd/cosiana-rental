@@ -38,7 +38,7 @@ class AvailabilityService
 
         $this->repository->bulkUpsert($unitId, $startDate, $endDate, $status);
 
-        $this->audit->log('availability_mark_range', 'availability', $unitId, [
+        $this->audit->log('availability_mark_range', 'availability', $unitId, null, [
             'unit_id'    => $unitId,
             'start_date' => $startDate,
             'end_date'   => $endDate,
@@ -56,7 +56,7 @@ class AvailabilityService
 
         $this->repository->bulkUpsert($unitId, $startDate, $endDate, 'available');
 
-        $this->audit->log('availability_clear_range', 'availability', $unitId, [
+        $this->audit->log('availability_clear_range', 'availability', $unitId, null, [
             'unit_id'    => $unitId,
             'start_date' => $startDate,
             'end_date'   => $endDate,
@@ -75,7 +75,7 @@ class AvailabilityService
 
         $this->repository->upsert($unitId, $date, $status);
 
-        $this->audit->log('availability_manual_override', 'availability', $unitId, [
+        $this->audit->log('availability_manual_override', 'availability', $unitId, null, [
             'unit_id' => $unitId,
             'date'    => $date,
             'status'  => $status,

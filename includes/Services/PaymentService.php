@@ -83,7 +83,7 @@ class PaymentService
 
         $id = $this->repository->insert($insertData);
 
-        $this->audit->log('created', 'payment', $id, $insertData);
+        $this->audit->log('created', 'payment', $id, null, $insertData);
 
         return $id;
     }
@@ -141,7 +141,7 @@ class PaymentService
             'Payment verified #' . $id,
         );
 
-        $this->audit->log('verified', 'payment', $id, ['invoice_id' => $payment['invoice_id'] ?? null]);
+        $this->audit->log('verified', 'payment', $id, $payment);
     }
 
     /**
@@ -166,7 +166,7 @@ class PaymentService
             'verified_by' => get_current_user_id() ?: null,
         ]);
 
-        $this->audit->log('rejected', 'payment', $id);
+        $this->audit->log('rejected', 'payment', $id, $payment);
     }
 
     /**
@@ -217,7 +217,7 @@ class PaymentService
 
         $this->repository->update($id, $updateData);
 
-        $this->audit->log('updated', 'payment', $id, $updateData);
+        $this->audit->log('updated', 'payment', $id, $payment, $updateData);
     }
 
     /**
@@ -240,6 +240,6 @@ class PaymentService
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'payment', $id);
+        $this->audit->log('deleted', 'payment', $id, $payment);
     }
 }

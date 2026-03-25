@@ -7,6 +7,7 @@ namespace Cosiana\UseCases;
 use Cosiana\Core\Events\EventDispatcherInterface;
 use Cosiana\Domain\Policies\ContractPolicy;
 use Cosiana\Domain\Policies\UnitAvailabilityPolicy;
+use Cosiana\Events\ContractCreated;
 use Cosiana\Events\ContractExpired;
 use Cosiana\Events\ContractTerminated;
 use Cosiana\Services\ContractService;
@@ -37,7 +38,18 @@ class ContractLifecycleManager extends UseCase
         return $this->transactional(function () use ($data): int {
             $id = $this->service->create($data);
 
+            $contract = $this->service->findOrFail($id);
+
             $this->auditWrite('created', 'contract', $id, null, $data);
+
+            $this->events->dispatchAfterCommit(
+                new ContractCreated(
+                    $id,
+                    (string) $contract['contract_no'],
+                    (int) $contract['tenant_id'],
+                    (int) $contract['unit_id'],
+                ),
+            );
 
             return $id;
         });

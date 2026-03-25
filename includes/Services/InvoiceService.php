@@ -58,7 +58,7 @@ class InvoiceService
 
         $id = $this->repository->insert($insertData);
 
-        $this->audit->log('created', 'invoice', $id, $insertData);
+        $this->audit->log('created', 'invoice', $id, null, $insertData);
 
         return $id;
     }
@@ -72,7 +72,7 @@ class InvoiceService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validateUpdate($data);
 
@@ -95,7 +95,7 @@ class InvoiceService
 
         $this->repository->update($id, $updateData);
 
-        $this->audit->log('updated', 'invoice', $id, $updateData);
+        $this->audit->log('updated', 'invoice', $id, $before, $updateData);
     }
 
     /**
@@ -134,7 +134,7 @@ class InvoiceService
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'invoice', $id);
+        $this->audit->log('deleted', 'invoice', $id, $invoice);
     }
 
     /**

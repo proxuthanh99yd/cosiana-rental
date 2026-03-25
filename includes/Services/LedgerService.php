@@ -47,7 +47,7 @@ class LedgerService
 
         $id = $this->repository->insert($data);
 
-        $this->audit->log('ledger_entry_created', 'ledger', $id, $data);
+        $this->audit->log('ledger_entry_created', 'ledger', $id, null, $data);
 
         return $id;
     }

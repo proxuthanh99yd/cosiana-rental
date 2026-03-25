@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Cosiana\UseCases;
 
+use Cosiana\Core\Events\EventDispatcherInterface;
 use Cosiana\Domain\Policies\PaymentPolicy;
+use Cosiana\Events\PaymentVerified;
 use Cosiana\Services\PaymentService;
 
 class PaymentVerifierManager extends UseCase
@@ -14,6 +16,7 @@ class PaymentVerifierManager extends UseCase
         \Cosiana\Services\AuditLogService $audit,
         private readonly PaymentService $service,
         private readonly PaymentPolicy $policy,
+        private readonly EventDispatcherInterface $events,
     ) {
         parent::__construct($tx, $audit);
     }
@@ -41,7 +44,18 @@ class PaymentVerifierManager extends UseCase
     public function verify(int $id): void
     {
         $this->transactional(function () use ($id): void {
+            $payment = $this->service->findOrFail($id);
+
             $this->service->verify($id);
+
+            $this->events->dispatchAfterCommit(
+                new PaymentVerified(
+                    $id,
+                    (int) $payment['invoice_id'],
+                    (int) $payment['amount'],
+                    get_current_user_id() ?: 0,
+                ),
+            );
         });
     }
 

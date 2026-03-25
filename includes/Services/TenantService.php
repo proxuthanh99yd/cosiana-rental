@@ -59,7 +59,7 @@ class TenantService
 
         $id = $this->repository->insert($validated);
 
-        $this->audit->log('created', 'tenant', $id, [
+        $this->audit->log('created', 'tenant', $id, null, [
             'name'  => $validated['name'] ?? '',
             'phone' => $validated['phone'] ?? '',
             'email' => $validated['email'] ?? '',
@@ -75,7 +75,7 @@ class TenantService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validate($data);
 
@@ -87,11 +87,17 @@ class TenantService
 
         $this->repository->update($id, $validated);
 
-        $this->audit->log('updated', 'tenant', $id, [
+        $sanitizedBefore = [
+            'name'  => $before['name'] ?? '',
+            'phone' => $before['phone'] ?? '',
+            'email' => $before['email'] ?? '',
+        ];
+        $sanitizedAfter = [
             'name'  => $validated['name'] ?? '',
             'phone' => $validated['phone'] ?? '',
             'email' => $validated['email'] ?? '',
-        ]);
+        ];
+        $this->audit->log('updated', 'tenant', $id, $sanitizedBefore, $sanitizedAfter);
     }
 
     /**
@@ -99,11 +105,15 @@ class TenantService
      */
     public function delete(int $id): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'tenant', $id);
+        $this->audit->log('deleted', 'tenant', $id, [
+            'name'  => $before['name'] ?? '',
+            'phone' => $before['phone'] ?? '',
+            'email' => $before['email'] ?? '',
+        ]);
     }
 
     /**

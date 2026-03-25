@@ -30,7 +30,7 @@ class PropertyService
 
         $id = $this->repository->insert($validated);
 
-        $this->audit->log('created', 'property', $id, $validated);
+        $this->audit->log('created', 'property', $id, null, $validated);
 
         return $id;
     }
@@ -42,7 +42,7 @@ class PropertyService
      */
     public function update(int $id, array $data): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $validated = $this->validate($data);
 
@@ -50,7 +50,7 @@ class PropertyService
 
         $this->repository->update($id, $validated);
 
-        $this->audit->log('updated', 'property', $id, $validated);
+        $this->audit->log('updated', 'property', $id, $before, $validated);
     }
 
     /**
@@ -58,11 +58,11 @@ class PropertyService
      */
     public function delete(int $id): void
     {
-        $this->repository->findOrFail($id);
+        $before = $this->repository->findOrFail($id);
 
         $this->repository->delete($id);
 
-        $this->audit->log('deleted', 'property', $id);
+        $this->audit->log('deleted', 'property', $id, $before);
     }
 
     /**
