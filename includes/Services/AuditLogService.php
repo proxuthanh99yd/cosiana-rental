@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cosiana\Services;
+
+use Cosiana\Core\Logging\Logger;
+use Cosiana\Repositories\AuditLogRepository;
+
+class AuditLogService
+{
+    public function __construct(
+        private readonly AuditLogRepository $repository,
+        private readonly Logger $logger
+    ) {
+    }
+
+    /**
+     * Log an audit event to the database and logger.
+     *
+     * @param array<string, mixed> $metadata
+     */
+    public function log(string $action, string $entityType, int $entityId, array $metadata = []): void
+    {
+        $userId = get_current_user_id();
+
+        $this->repository->insert([
+            'action'     => $action,
+            'entity'     => $entityType,
+            'entity_id'  => $entityId,
+            'before_data' => null,
+            'after_data'  => !empty($metadata) ? wp_json_encode($metadata) : null,
+            'user_id'    => $userId ?: null,
+            'created_at' => wp_date('Y-m-d H:i:s'),
+        ]);
+
+        $this->logger->info(sprintf(
+            'AUDIT: user=%d action=%s entity=%s:%d',
+            $userId,
+            $action,
+            $entityType,
+            $entityId
+        ), $metadata);
+    }
+
+    /**
+     * Find all audit log entries for a specific entity.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByEntity(string $entity, int $entityId): array
+    {
+        return $this->repository->findByEntity($entity, $entityId);
+    }
+}

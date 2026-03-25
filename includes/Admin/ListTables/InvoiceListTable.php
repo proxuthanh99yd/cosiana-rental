@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cosiana\Admin\ListTables;
+
+class InvoiceListTable extends AbstractListTable
+{
+    protected function getSlug(): string
+    {
+        return 'cosiana-rental-invoices';
+    }
+
+    protected function getSingular(): string
+    {
+        return 'invoice';
+    }
+
+    protected function getPlural(): string
+    {
+        return 'invoices';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function getColumns(): array
+    {
+        return [
+            'invoice_no'   => __('Invoice No', 'cosiana-rental'),
+            'contract_no'  => __('Contract', 'cosiana-rental'),
+            'total_amount' => __('Total Amount', 'cosiana-rental'),
+            'paid_amount'  => __('Paid Amount', 'cosiana-rental'),
+            'due_date'     => __('Due Date', 'cosiana-rental'),
+            'status'       => __('Status', 'cosiana-rental'),
+            'created_at'   => __('Created', 'cosiana-rental'),
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: bool}>
+     */
+    protected function getSortableColumns(): array
+    {
+        return [
+            'invoice_no'   => ['invoice_no', false],
+            'total_amount' => ['total_amount', false],
+            'due_date'     => ['due_date', false],
+            'created_at'   => ['created_at', true],
+        ];
+    }
+
+    /**
+     * Search is handled via JOIN in the repository paginate method,
+     * so return empty here to avoid AbstractListTable adding WHERE clauses
+     * on columns that don't exist on the base table.
+     *
+     * @return string[]
+     */
+    protected function getSearchColumns(): array
+    {
+        return [];
+    }
+
+    /**
+     * Status filter tabs.
+     *
+     * @return array<string, string>
+     */
+    protected function get_views(): array
+    {
+        $currentStatus = isset($_GET['status']) ? sanitize_text_field($_GET['status']) : '';
+
+        $views = [];
+
+        $views['all'] = sprintf(
+            '<a href="%s"%s>%s</a>',
+            esc_url(admin_url('admin.php?page=' . $this->getSlug())),
+            $currentStatus === '' ? ' class="current"' : '',
+            __('All', 'cosiana-rental'),
+        );
+
+        foreach (['pending', 'partial', 'paid', 'overdue'] as $status) {
+            $count = $this->repository->count(['status' => $status]);
+            $views[$status] = sprintf(
+                '<a href="%s"%s>%s <span class="count">(%d)</span></a>',
+                esc_url(admin_url('admin.php?page=' . $this->getSlug() . '&status=' . $status)),
+                $currentStatus === $status ? ' class="current"' : '',
+                ucfirst($status),
+                $count,
+            );
+        }
+
+        return $views;
+    }
+
+    /**
+     * Render the "invoice_no" column with row actions.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_invoice_no(array $item): string
+    {
+        $id = (int) $item['id'];
+        $invoiceNo = esc_html((string) ($item['invoice_no'] ?? ''));
+        $paidAmount = (int) ($item['paid_amount'] ?? 0);
+
+        $editUrl = $this->getEditUrl($id);
+
+        $actions = [
+            'edit' => sprintf(
+                '<a href="%s">%s</a>',
+                esc_url($editUrl),
+                esc_html__('Edit', 'cosiana-rental'),
+            ),
+        ];
+
+        // Only allow delete if no payments have been received
+        if ($paidAmount === 0) {
+            $deleteUrl = $this->getDeleteUrl($id);
+            $actions['delete'] = sprintf(
+                '<a href="%s" class="submitdelete" onclick="return confirm(\'%s\');">%s</a>',
+                esc_url($deleteUrl),
+                esc_js(__('Are you sure you want to delete this invoice?', 'cosiana-rental')),
+                esc_html__('Delete', 'cosiana-rental'),
+            );
+        }
+
+        return sprintf(
+            '<strong><a href="%s">%s</a></strong>%s',
+            esc_url($editUrl),
+            $invoiceNo,
+            $this->row_actions($actions),
+        );
+    }
+
+    /**
+     * Render the "contract_no" column.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_contract_no(array $item): string
+    {
+        return esc_html((string) ($item['contract_no'] ?? '—'));
+    }
+
+    /**
+     * Render the "total_amount" column formatted with VND.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_total_amount(array $item): string
+    {
+        $amount = (int) ($item['total_amount'] ?? 0);
+
+        return esc_html(number_format($amount) . ' VND');
+    }
+
+    /**
+     * Render the "paid_amount" column formatted with VND.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_paid_amount(array $item): string
+    {
+        $amount = (int) ($item['paid_amount'] ?? 0);
+
+        return esc_html(number_format($amount) . ' VND');
+    }
+
+    /**
+     * Render the "due_date" column. Highlight red if overdue.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_due_date(array $item): string
+    {
+        if (empty($item['due_date'])) {
+            return '&mdash;';
+        }
+
+        $dueDate = $item['due_date'];
+        $formatted = esc_html(wp_date('Y-m-d', strtotime($dueDate)));
+        $status = (string) ($item['status'] ?? '');
+
+        // Highlight red if the invoice is overdue or past due with pending/partial status
+        $isOverdue = $status === 'overdue'
+            || (in_array($status, ['pending', 'partial'], true) && strtotime($dueDate) < time());
+
+        if ($isOverdue) {
+            return sprintf(
+                '<span style="color:#d63638;font-weight:600;">%s</span>',
+                $formatted,
+            );
+        }
+
+        return $formatted;
+    }
+
+    /**
+     * Render the "status" column with a colored badge.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_status(array $item): string
+    {
+        $status = (string) ($item['status'] ?? '');
+
+        ob_start();
+        include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Render the "created_at" column.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_created_at(array $item): string
+    {
+        if (empty($item['created_at'])) {
+            return '&mdash;';
+        }
+
+        return esc_html(wp_date('Y-m-d H:i', strtotime($item['created_at'])));
+    }
+}

@@ -1,0 +1,10 @@
+parameters:
+    level: 6
+    paths:
+        - includes
+        - database
+        - cosiana-rental.php
+    bootstrapFiles:
+        - vendor/autoload.php
+    ignoreErrors:
+        - '#Function apply_filters invoked with#'

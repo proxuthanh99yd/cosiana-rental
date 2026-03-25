@@ -1,0 +1,66 @@
+<?php
+/**
+ * Template: Room Type Form (Add / Edit)
+ *
+ * Expected variables:
+ *   $pageTitle   (string)       - Page heading
+ *   $item        (array|null)   - Existing room type data or null for new
+ *   $isEdit      (bool)         - Whether this is an edit form
+ *   $errors      (array)        - Associative array of field => error message
+ *   $formAction  (string)       - Form action URL
+ *   $nonceAction (string)       - Nonce action name
+ *   $label       (string)       - Entity label (e.g. "Room Type")
+ *   $properties  (array)        - Property options: id => name
+ *
+ * @package Cosiana\Rental
+ */
+
+declare(strict_types=1);
+
+defined('ABSPATH') || exit;
+
+$entityLabel = $label;
+?>
+<div class="wrap">
+    <h1><?php echo esc_html($pageTitle); ?></h1>
+
+    <?php include COSIANA_RENTAL_DIR . 'templates/components/notices.php'; ?>
+
+    <form method="post" action="<?php echo esc_url($formAction); ?>">
+        <?php wp_nonce_field($nonceAction); ?>
+
+        <?php if ($isEdit): ?>
+            <input type="hidden" name="id" value="<?php echo esc_attr((string) ($item['id'] ?? '')); ?>">
+        <?php endif; ?>
+
+        <table class="form-table" role="presentation">
+            <?php
+            $name = 'property_id';
+            $label = 'Property';
+            $type = 'select';
+            $value = $item['property_id'] ?? '';
+            $required = true;
+            $options = $properties;
+            include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
+
+            $name = 'name';
+            $label = 'Name';
+            $type = 'text';
+            $value = $item['name'] ?? '';
+            $required = true;
+            $options = [];
+            include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
+
+            $name = 'base_price';
+            $label = 'Base Price (VND)';
+            $type = 'number';
+            $value = $item['base_price'] ?? '';
+            $required = true;
+            $options = [];
+            include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
+            ?>
+        </table>
+
+        <?php submit_button($isEdit ? 'Update ' . esc_html($entityLabel) : 'Add ' . esc_html($entityLabel)); ?>
+    </form>
+</div>

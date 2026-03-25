@@ -1,0 +1,32 @@
+/* Cosiana Rental ERP Admin Styles */
+.cosiana-status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+}
+
+.form-table .form-invalid td {
+    border-left: 4px solid #d63638;
+    padding-left: 12px;
+}
+
+.form-table .error-message {
+    color: #d63638;
+    margin-top: 4px;
+}
+
+.wp-list-table .column-cb {
+    width: 30px;
+}
+
+.wp-list-table .column-id {
+    width: 60px;
+}
+
+.cosiana-money {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
