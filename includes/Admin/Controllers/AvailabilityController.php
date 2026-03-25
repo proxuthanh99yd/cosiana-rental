@@ -42,7 +42,7 @@ class AvailabilityController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/availability/list', [
-            'pageTitle' => 'Availability',
+            'pageTitle' => __('Availability', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -57,7 +57,7 @@ class AvailabilityController extends AbstractController
         }
 
         $this->render('admin/availability/form', [
-            'pageTitle'   => 'Override Availability',
+            'pageTitle'   => __('Override Availability', 'cosiana-rental'),
             'errors'      => [],
             'formAction'  => admin_url('admin.php?page=' . $this->getSlug() . '&action=new'),
             'nonceAction' => $this->getNonceAction(),
@@ -82,11 +82,11 @@ class AvailabilityController extends AbstractController
 
         try {
             $this->useCase->markRange($unitId, $startDate, $endDate, $status);
-            $this->addNotice('success', 'Availability updated successfully.');
+            $this->addNotice('success', __('Availability updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (\InvalidArgumentException $e) {
             $this->render('admin/availability/form', [
-                'pageTitle'   => 'Override Availability',
+                'pageTitle'   => __('Override Availability', 'cosiana-rental'),
                 'errors'      => ['general' => $e->getMessage()],
                 'formAction'  => admin_url('admin.php?page=' . $this->getSlug() . '&action=new'),
                 'nonceAction' => $this->getNonceAction(),

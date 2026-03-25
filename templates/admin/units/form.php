@@ -34,7 +34,7 @@ defined('ABSPATH') || exit;
         <table class="form-table" role="presentation">
             <?php
             $name = 'room_type_id';
-            $label = 'Room Type';
+            $label = __('Room Type', 'cosiana-rental');
             $type = 'select';
             $value = $item['room_type_id'] ?? '';
             $required = true;
@@ -42,7 +42,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'code';
-            $label = 'Code';
+            $label = __('Code', 'cosiana-rental');
             $type = 'text';
             $value = $item['code'] ?? '';
             $required = true;
@@ -51,6 +51,6 @@ defined('ABSPATH') || exit;
             ?>
         </table>
 
-        <?php submit_button($isEdit ? 'Update ' . esc_html($label) : 'Add ' . esc_html($label)); ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 </div>

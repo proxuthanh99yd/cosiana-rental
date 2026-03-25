@@ -21,10 +21,10 @@ class RoomTypeListTable extends AbstractListTable
     protected function getColumns(): array
     {
         return [
-            'name'          => 'Name',
-            'property_name' => 'Property',
-            'base_price'    => 'Base Price',
-            'created_at'    => 'Created',
+            'name'          => __('Name', 'cosiana-rental'),
+            'property_name' => __('Property', 'cosiana-rental'),
+            'base_price'    => __('Base Price', 'cosiana-rental'),
+            'created_at'    => __('Created', 'cosiana-rental'),
         ];
     }
 
@@ -103,10 +103,11 @@ class RoomTypeListTable extends AbstractListTable
         $deleteUrl = $this->getDeleteUrl((int) $item['id']);
 
         $actions = [
-            'edit'   => sprintf('<a href="%s">Edit</a>', esc_url($editUrl)),
+            'edit'   => sprintf('<a href="%s">%s</a>', esc_url($editUrl), __('Edit', 'cosiana-rental')),
             'delete' => sprintf(
-                '<a href="%s" class="cosiana-delete-link">Delete</a>',
+                '<a href="%s" class="cosiana-delete-link">%s</a>',
                 esc_url($deleteUrl),
+                __('Delete', 'cosiana-rental'),
             ),
         ];
 

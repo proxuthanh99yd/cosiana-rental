@@ -46,7 +46,7 @@ abstract class AbstractController
 
         $this->performDelete($id);
 
-        $this->addNotice('success', $this->getEntityLabel() . ' deleted successfully.');
+        $this->addNotice('success', __('Deleted successfully.', 'cosiana-rental'));
         $this->redirectToList();
     }
 

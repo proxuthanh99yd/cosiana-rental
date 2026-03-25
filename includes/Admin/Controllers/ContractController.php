@@ -63,7 +63,7 @@ class ContractController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/contracts/list', [
-            'pageTitle' => 'Contracts',
+            'pageTitle' => __('Contracts', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -78,7 +78,7 @@ class ContractController extends AbstractController
         }
 
         $this->render('admin/contracts/form', [
-            'pageTitle'   => 'Add New Contract',
+            'pageTitle'   => __('Add New Contract', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -109,7 +109,7 @@ class ContractController extends AbstractController
         $item['tenant_name'] = $tenant['name'] ?? '';
 
         $this->render('admin/contracts/form', [
-            'pageTitle'   => 'Edit Contract',
+            'pageTitle'   => __('Edit Contract', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -128,11 +128,11 @@ class ContractController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Contract created successfully.');
+            $this->addNotice('success', __('Contract created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/contracts/form', [
-                'pageTitle'   => 'Add New Contract',
+                'pageTitle'   => __('Add New Contract', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -145,7 +145,7 @@ class ContractController extends AbstractController
         } catch (BusinessException $e) {
             $this->addNotice('error', $e->getMessage());
             $this->render('admin/contracts/form', [
-                'pageTitle'   => 'Add New Contract',
+                'pageTitle'   => __('Add New Contract', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => [],
@@ -166,7 +166,7 @@ class ContractController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Contract updated successfully.');
+            $this->addNotice('success', __('Contract updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
@@ -177,7 +177,7 @@ class ContractController extends AbstractController
             $item = array_merge($item, $data);
 
             $this->render('admin/contracts/form', [
-                'pageTitle'   => 'Edit Contract',
+                'pageTitle'   => __('Edit Contract', 'cosiana-rental'),
                 'item'        => $item,
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -201,7 +201,7 @@ class ContractController extends AbstractController
 
         try {
             $this->useCase->terminate($id);
-            $this->addNotice('success', 'Contract terminated successfully.');
+            $this->addNotice('success', __('Contract terminated successfully.', 'cosiana-rental'));
         } catch (BusinessException $e) {
             $this->addNotice('error', $e->getMessage());
         }

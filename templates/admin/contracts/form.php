@@ -70,7 +70,7 @@ defined('ABSPATH') || exit;
             <?php else: ?>
                 <?php
                 $name = 'unit_id';
-                $label = 'Unit';
+                $label = __('Unit', 'cosiana-rental');
                 $type = 'select';
                 $value = $item['unit_id'] ?? '';
                 $required = true;
@@ -78,7 +78,7 @@ defined('ABSPATH') || exit;
                 include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
                 $name = 'tenant_id';
-                $label = 'Tenant';
+                $label = __('Tenant', 'cosiana-rental');
                 $type = 'select';
                 $value = $item['tenant_id'] ?? '';
                 $required = true;
@@ -86,7 +86,7 @@ defined('ABSPATH') || exit;
                 include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
                 $name = 'start_date';
-                $label = 'Start Date';
+                $label = __('Start Date', 'cosiana-rental');
                 $type = 'date';
                 $value = $item['start_date'] ?? '';
                 $required = true;
@@ -98,7 +98,7 @@ defined('ABSPATH') || exit;
             <?php
             // Editable fields (both create and edit)
             $name = 'end_date';
-            $label = 'End Date';
+            $label = __('End Date', 'cosiana-rental');
             $type = 'date';
             $value = $item['end_date'] ?? '';
             $required = true;
@@ -106,7 +106,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'rent_amount';
-            $label = 'Rent Amount (VND)';
+            $label = __('Rent Amount (VND)', 'cosiana-rental');
             $type = 'number';
             $value = $item['rent_amount'] ?? '';
             $required = true;
@@ -114,7 +114,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'deposit_amount';
-            $label = 'Deposit Amount (VND)';
+            $label = __('Deposit Amount (VND)', 'cosiana-rental');
             $type = 'number';
             $value = $item['deposit_amount'] ?? '';
             $required = true;
@@ -123,6 +123,6 @@ defined('ABSPATH') || exit;
             ?>
         </table>
 
-        <?php submit_button($isEdit ? 'Update ' . esc_html($label) : 'Add ' . esc_html($label)); ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 </div>

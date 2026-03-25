@@ -111,7 +111,7 @@ abstract class AbstractListTable extends \WP_List_Table
     public function get_bulk_actions(): array
     {
         return [
-            'bulk-delete' => 'Delete',
+            'bulk-delete' => __('Delete', 'cosiana-rental'),
         ];
     }
 

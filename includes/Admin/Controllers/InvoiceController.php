@@ -44,7 +44,7 @@ class InvoiceController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/invoices/list', [
-            'pageTitle' => 'Invoices',
+            'pageTitle' => __('Invoices', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -59,7 +59,7 @@ class InvoiceController extends AbstractController
         }
 
         $this->render('admin/invoices/form', [
-            'pageTitle'   => 'Add New Invoice',
+            'pageTitle'   => __('Add New Invoice', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -85,7 +85,7 @@ class InvoiceController extends AbstractController
         $contract = $this->contractRepo->find((int) $item['contract_id']);
 
         $this->render('admin/invoices/form', [
-            'pageTitle'   => 'Edit Invoice',
+            'pageTitle'   => __('Edit Invoice', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -104,11 +104,11 @@ class InvoiceController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Invoice created successfully.');
+            $this->addNotice('success', __('Invoice created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/invoices/form', [
-                'pageTitle'   => 'Add New Invoice',
+                'pageTitle'   => __('Add New Invoice', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -128,14 +128,14 @@ class InvoiceController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Invoice updated successfully.');
+            $this->addNotice('success', __('Invoice updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
             $contract = $this->contractRepo->find((int) $item['contract_id']);
 
             $this->render('admin/invoices/form', [
-                'pageTitle'   => 'Edit Invoice',
+                'pageTitle'   => __('Edit Invoice', 'cosiana-rental'),
                 'item'        => array_merge($item, $data),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),

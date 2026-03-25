@@ -70,7 +70,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             <?php else: ?>
                 <?php
                 $name     = 'invoice_id';
-                $label    = 'Invoice';
+                $label    = __('Invoice', 'cosiana-rental');
                 $type     = 'select';
                 $value    = $item['invoice_id'] ?? '';
                 $required = true;
@@ -81,7 +81,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
 
             <?php
             $name     = 'amount';
-            $label    = 'Amount (VND)';
+            $label    = __('Amount (VND)', 'cosiana-rental');
             $type     = 'number';
             $value    = $item['amount'] ?? '';
             $required = true;
@@ -89,7 +89,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name     = 'method';
-            $label    = 'Payment Method';
+            $label    = __('Payment Method', 'cosiana-rental');
             $type     = 'select';
             $value    = $item['method'] ?? '';
             $required = true;
@@ -100,7 +100,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name     = 'transaction_ref';
-            $label    = 'Transaction Reference';
+            $label    = __('Transaction Reference', 'cosiana-rental');
             $type     = 'text';
             $value    = $item['transaction_ref'] ?? '';
             $required = false;
@@ -108,7 +108,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name     = 'idempotency_key';
-            $label    = 'Idempotency Key';
+            $label    = __('Idempotency Key', 'cosiana-rental');
             $type     = 'text';
             $value    = $item['idempotency_key'] ?? '';
             $required = false;
@@ -116,7 +116,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name     = 'paid_at';
-            $label    = 'Paid At';
+            $label    = __('Paid At', 'cosiana-rental');
             $type     = 'date';
             $value    = $item['paid_at'] ?? '';
             $required = false;
@@ -125,7 +125,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             ?>
         </table>
 
-        <?php submit_button($isEdit ? 'Update ' . esc_html($label) : 'Add ' . esc_html($label)); ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 
     <?php endif; ?>

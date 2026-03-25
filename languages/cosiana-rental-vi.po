@@ -1,0 +1,641 @@
+# Vietnamese translation for the Cosiana Rental ERP plugin.
+# Copyright (C) 2026 Cosiana
+# This file is distributed under the same license as the Cosiana Rental ERP plugin.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cosiana Rental ERP 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-03-25 00:00+0700\n"
+"PO-Revision-Date: 2026-03-25 00:00+0700\n"
+"Last-Translator: Cosiana Team\n"
+"Language-Team: Vietnamese\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# ─── Plugin core ───
+
+msgid "Cosiana Rental ERP"
+msgstr "Cosiana Rental ERP"
+
+msgid "Cosiana Rental ERP: Please run \"composer install\" in the plugin directory."
+msgstr "Cosiana Rental ERP: Vui lòng chạy \"composer install\" trong thư mục plugin."
+
+msgid "Welcome to Cosiana Rental ERP."
+msgstr "Chào mừng đến với Cosiana Rental ERP."
+
+# ─── Menu & Navigation ───
+
+msgid "Properties"
+msgstr "Bất động sản"
+
+msgid "Room Types"
+msgstr "Loại phòng"
+
+msgid "Units"
+msgstr "Phòng"
+
+msgid "Tenants"
+msgstr "Khách thuê"
+
+msgid "Availability"
+msgstr "Lịch trống"
+
+msgid "Reservations"
+msgstr "Đặt phòng"
+
+msgid "Contracts"
+msgstr "Hợp đồng"
+
+msgid "Invoices"
+msgstr "Hoá đơn"
+
+msgid "Payments"
+msgstr "Thanh toán"
+
+msgid "Transfers"
+msgstr "Chuyển phòng"
+
+msgid "Ledger"
+msgstr "Sổ cái"
+
+msgid "Audit Logs"
+msgstr "Nhật ký"
+
+# ─── Common UI Actions ───
+
+msgid "Add New"
+msgstr "Thêm mới"
+
+msgid "Edit"
+msgstr "Sửa"
+
+msgid "Delete"
+msgstr "Xoá"
+
+msgid "Filter"
+msgstr "Lọc"
+
+msgid "Search Tenants"
+msgstr "Tìm khách thuê"
+
+msgid "Search Payments"
+msgstr "Tìm thanh toán"
+
+msgid "Search Logs"
+msgstr "Tìm nhật ký"
+
+#, php-format
+msgid "Add %s"
+msgstr "Thêm %s"
+
+#, php-format
+msgid "Update %s"
+msgstr "Cập nhật %s"
+
+msgid "Update Tenant"
+msgstr "Cập nhật khách thuê"
+
+msgid "Add Tenant"
+msgstr "Thêm khách thuê"
+
+msgid "Apply Override"
+msgstr "Áp dụng ghi đè"
+
+msgid "Override Availability"
+msgstr "Ghi đè lịch trống"
+
+# ─── Common Table Headers ───
+
+msgid "Name"
+msgstr "Tên"
+
+msgid "Address"
+msgstr "Địa chỉ"
+
+msgid "Status"
+msgstr "Trạng thái"
+
+msgid "Created"
+msgstr "Ngày tạo"
+
+msgid "Action"
+msgstr "Thao tác"
+
+msgid "ID Number"
+msgstr "Số CMND/CCCD"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Phone"
+msgstr "Điện thoại"
+
+msgid "Code"
+msgstr "Mã"
+
+msgid "Room Type"
+msgstr "Loại phòng"
+
+msgid "Property"
+msgstr "Bất động sản"
+
+msgid "Base Price"
+msgstr "Giá cơ bản"
+
+msgid "Unit"
+msgstr "Phòng"
+
+msgid "Tenant"
+msgstr "Khách thuê"
+
+msgid "Contract"
+msgstr "Hợp đồng"
+
+msgid "Contract No"
+msgstr "Số hợp đồng"
+
+msgid "Invoice"
+msgstr "Hoá đơn"
+
+msgid "Invoice No"
+msgstr "Số hoá đơn"
+
+msgid "Start Date"
+msgstr "Ngày bắt đầu"
+
+msgid "End Date"
+msgstr "Ngày kết thúc"
+
+msgid "Rent"
+msgstr "Tiền thuê"
+
+msgid "Deposit"
+msgstr "Tiền cọc"
+
+msgid "Amount"
+msgstr "Số tiền"
+
+msgid "Total Amount"
+msgstr "Tổng tiền"
+
+msgid "Paid Amount"
+msgstr "Đã thanh toán"
+
+msgid "Due Date"
+msgstr "Hạn thanh toán"
+
+msgid "Period Start"
+msgstr "Kỳ bắt đầu"
+
+msgid "Period End"
+msgstr "Kỳ kết thúc"
+
+msgid "Method"
+msgstr "Phương thức"
+
+msgid "Transaction Ref"
+msgstr "Mã giao dịch"
+
+msgid "Paid At"
+msgstr "Ngày thanh toán"
+
+msgid "Entity Type"
+msgstr "Loại đối tượng"
+
+msgid "Entity ID"
+msgstr "Mã đối tượng"
+
+msgid "Entity"
+msgstr "Đối tượng"
+
+msgid "Entry Type"
+msgstr "Loại bút toán"
+
+msgid "Description"
+msgstr "Mô tả"
+
+msgid "From Unit"
+msgstr "Từ phòng"
+
+msgid "To Unit"
+msgstr "Đến phòng"
+
+msgid "Price Diff"
+msgstr "Chênh lệch giá"
+
+msgid "Effective Date"
+msgstr "Ngày hiệu lực"
+
+msgid "Date"
+msgstr "Ngày"
+
+msgid "User"
+msgstr "Người dùng"
+
+msgid "Data"
+msgstr "Dữ liệu"
+
+msgid "System"
+msgstr "Hệ thống"
+
+# ─── Status Labels ───
+
+msgid "Active"
+msgstr "Đang hoạt động"
+
+msgid "Available"
+msgstr "Còn trống"
+
+msgid "Verified"
+msgstr "Đã xác minh"
+
+msgid "Paid"
+msgstr "Đã thanh toán"
+
+msgid "Confirmed"
+msgstr "Đã xác nhận"
+
+msgid "Pending"
+msgstr "Chờ xử lý"
+
+msgid "Reserved"
+msgstr "Đã đặt"
+
+msgid "Partial"
+msgstr "Thanh toán một phần"
+
+msgid "Expired"
+msgstr "Hết hạn"
+
+msgid "Terminated"
+msgstr "Đã chấm dứt"
+
+msgid "Cancelled"
+msgstr "Đã huỷ"
+
+msgid "Overdue"
+msgstr "Quá hạn"
+
+msgid "Rejected"
+msgstr "Từ chối"
+
+msgid "Occupied"
+msgstr "Đang ở"
+
+# ─── Ledger entry types ───
+
+msgid "debit"
+msgstr "ghi nợ"
+
+msgid "credit"
+msgstr "ghi có"
+
+# ─── Status Action Buttons ───
+
+msgid "Terminate"
+msgstr "Chấm dứt"
+
+msgid "Verify"
+msgstr "Xác minh"
+
+msgid "Reject"
+msgstr "Từ chối"
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgid "Cancel"
+msgstr "Huỷ"
+
+# ─── Page Titles ───
+
+msgid "Add New Property"
+msgstr "Thêm bất động sản"
+
+msgid "Edit Property"
+msgstr "Sửa bất động sản"
+
+msgid "Add New Room Type"
+msgstr "Thêm loại phòng"
+
+msgid "Edit Room Type"
+msgstr "Sửa loại phòng"
+
+msgid "Add New Unit"
+msgstr "Thêm phòng"
+
+msgid "Edit Unit"
+msgstr "Sửa phòng"
+
+msgid "Add New Tenant"
+msgstr "Thêm khách thuê"
+
+msgid "Edit Tenant"
+msgstr "Sửa khách thuê"
+
+msgid "Add New Reservation"
+msgstr "Thêm đặt phòng"
+
+msgid "Edit Reservation"
+msgstr "Sửa đặt phòng"
+
+msgid "Add New Contract"
+msgstr "Thêm hợp đồng"
+
+msgid "Edit Contract"
+msgstr "Sửa hợp đồng"
+
+msgid "Add New Invoice"
+msgstr "Thêm hoá đơn"
+
+msgid "Edit Invoice"
+msgstr "Sửa hoá đơn"
+
+msgid "Add New Payment"
+msgstr "Thêm thanh toán"
+
+msgid "Edit Payment"
+msgstr "Sửa thanh toán"
+
+msgid "Add New Transfer"
+msgstr "Thêm chuyển phòng"
+
+# ─── Form Labels ───
+
+msgid "Amount (VND)"
+msgstr "Số tiền (VND)"
+
+msgid "Base Price (VND)"
+msgstr "Giá cơ bản (VND)"
+
+msgid "Rent Amount (VND)"
+msgstr "Tiền thuê (VND)"
+
+msgid "Deposit Amount (VND)"
+msgstr "Tiền cọc (VND)"
+
+msgid "Total Amount (VND)"
+msgstr "Tổng tiền (VND)"
+
+msgid "Price Difference (VND)"
+msgstr "Chênh lệch giá (VND)"
+
+msgid "Payment Method"
+msgstr "Phương thức thanh toán"
+
+msgid "Transaction Reference"
+msgstr "Mã tham chiếu giao dịch"
+
+msgid "Idempotency Key"
+msgstr "Khoá idempotency"
+
+msgid "Cash"
+msgstr "Tiền mặt"
+
+msgid "Bank Transfer"
+msgstr "Chuyển khoản"
+
+msgid "ID number is encrypted at rest."
+msgstr "Số CMND/CCCD được mã hoá khi lưu trữ."
+
+msgid "Price difference. Positive = surcharge, Negative = discount."
+msgstr "Chênh lệch giá. Dương = phụ thu, Âm = giảm giá."
+
+msgid "Auto-populated from selected contract"
+msgstr "Tự động lấy từ hợp đồng đã chọn"
+
+msgid "Automatically set from the selected contract's current unit."
+msgstr "Tự động lấy từ phòng hiện tại của hợp đồng đã chọn."
+
+msgid "Back to Transfers"
+msgstr "Quay lại danh sách chuyển phòng"
+
+# ─── Form Template Notices ───
+
+msgid "This payment has been finalised and cannot be edited."
+msgstr "Thanh toán này đã được xử lý xong và không thể sửa."
+
+# ─── Dropdown Placeholders ───
+
+msgid "— Select —"
+msgstr "— Chọn —"
+
+# ─── Filter Dropdowns ───
+
+msgid "All Entity Types"
+msgstr "Tất cả loại đối tượng"
+
+msgid "All Statuses"
+msgstr "Tất cả trạng thái"
+
+msgid "All Properties"
+msgstr "Tất cả bất động sản"
+
+msgid "All Units"
+msgstr "Tất cả phòng"
+
+msgid "All Months"
+msgstr "Tất cả tháng"
+
+msgid "All Years"
+msgstr "Tất cả năm"
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "Month"
+msgstr "Tháng"
+
+msgid "Year"
+msgstr "Năm"
+
+msgid "Week"
+msgstr "Tuần"
+
+msgid "Quarter"
+msgstr "Quý"
+
+msgid "Half Year"
+msgstr "Nửa năm"
+
+# ─── Month Names ───
+
+msgid "January"
+msgstr "Tháng 1"
+
+msgid "February"
+msgstr "Tháng 2"
+
+msgid "March"
+msgstr "Tháng 3"
+
+msgid "April"
+msgstr "Tháng 4"
+
+msgid "May"
+msgstr "Tháng 5"
+
+msgid "June"
+msgstr "Tháng 6"
+
+msgid "July"
+msgstr "Tháng 7"
+
+msgid "August"
+msgstr "Tháng 8"
+
+msgid "September"
+msgstr "Tháng 9"
+
+msgid "October"
+msgstr "Tháng 10"
+
+msgid "November"
+msgstr "Tháng 11"
+
+msgid "December"
+msgstr "Tháng 12"
+
+# ─── Success Messages ───
+
+msgid "Property created successfully."
+msgstr "Đã tạo bất động sản thành công."
+
+msgid "Property updated successfully."
+msgstr "Đã cập nhật bất động sản thành công."
+
+msgid "Room type created successfully."
+msgstr "Đã tạo loại phòng thành công."
+
+msgid "Room type updated successfully."
+msgstr "Đã cập nhật loại phòng thành công."
+
+msgid "Unit created successfully."
+msgstr "Đã tạo phòng thành công."
+
+msgid "Unit updated successfully."
+msgstr "Đã cập nhật phòng thành công."
+
+msgid "Tenant created successfully."
+msgstr "Đã tạo khách thuê thành công."
+
+msgid "Tenant updated successfully."
+msgstr "Đã cập nhật khách thuê thành công."
+
+msgid "Availability updated successfully."
+msgstr "Đã cập nhật lịch trống thành công."
+
+msgid "Reservation created successfully."
+msgstr "Đã tạo đặt phòng thành công."
+
+msgid "Reservation updated successfully."
+msgstr "Đã cập nhật đặt phòng thành công."
+
+msgid "Reservation confirmed successfully."
+msgstr "Đã xác nhận đặt phòng thành công."
+
+msgid "Reservation cancelled successfully."
+msgstr "Đã huỷ đặt phòng thành công."
+
+msgid "Contract created successfully."
+msgstr "Đã tạo hợp đồng thành công."
+
+msgid "Contract updated successfully."
+msgstr "Đã cập nhật hợp đồng thành công."
+
+msgid "Contract terminated successfully."
+msgstr "Đã chấm dứt hợp đồng thành công."
+
+msgid "Invoice created successfully."
+msgstr "Đã tạo hoá đơn thành công."
+
+msgid "Invoice updated successfully."
+msgstr "Đã cập nhật hoá đơn thành công."
+
+msgid "Payment created successfully."
+msgstr "Đã tạo thanh toán thành công."
+
+msgid "Payment updated successfully."
+msgstr "Đã cập nhật thanh toán thành công."
+
+msgid "Payment verified successfully."
+msgstr "Đã xác minh thanh toán thành công."
+
+msgid "Payment rejected successfully."
+msgstr "Đã từ chối thanh toán thành công."
+
+msgid "Transfer created successfully."
+msgstr "Đã tạo chuyển phòng thành công."
+
+msgid "Deleted successfully."
+msgstr "Đã xoá thành công."
+
+# ─── Confirm Delete Messages ───
+
+msgid "Are you sure you want to delete this contract?"
+msgstr "Bạn có chắc muốn xoá hợp đồng này?"
+
+msgid "Are you sure you want to delete this invoice?"
+msgstr "Bạn có chắc muốn xoá hoá đơn này?"
+
+msgid "Are you sure you want to delete this payment?"
+msgstr "Bạn có chắc muốn xoá thanh toán này?"
+
+msgid "Are you sure you want to delete this reservation?"
+msgstr "Bạn có chắc muốn xoá đặt phòng này?"
+
+msgid "Are you sure you want to delete this tenant?"
+msgstr "Bạn có chắc muốn xoá khách thuê này?"
+
+msgid "Are you sure you want to delete this unit?"
+msgstr "Bạn có chắc muốn xoá phòng này?"
+
+msgid "Are you sure you want to terminate this contract?"
+msgstr "Bạn có chắc muốn chấm dứt hợp đồng này?"
+
+# ─── Validation Messages ───
+
+#, php-format
+msgid "The %s field is required."
+msgstr "Trường %s là bắt buộc."
+
+#, php-format
+msgid "The %s field must be a number."
+msgstr "Trường %s phải là số."
+
+#, php-format
+msgid "The %s field must be a number greater than or equal to %d."
+msgstr "Trường %s phải là số lớn hơn hoặc bằng %d."
+
+#, php-format
+msgid "The %s field must be a valid email address."
+msgstr "Trường %s phải là địa chỉ email hợp lệ."
+
+#, php-format
+msgid "The %s field must be one of: %s."
+msgstr "Trường %s phải là một trong: %s."
+
+#, php-format
+msgid "The %s field must not exceed %d characters."
+msgstr "Trường %s không được vượt quá %d ký tự."
+
+#, php-format
+msgid "The %s has already been taken."
+msgstr "%s đã được sử dụng."
+
+#, php-format
+msgid "The selected %s does not exist."
+msgstr "%s đã chọn không tồn tại."
+
+msgid "The start date must be before the end date."
+msgstr "Ngày bắt đầu phải trước ngày kết thúc."
+
+msgid "Security check failed."
+msgstr "Kiểm tra bảo mật thất bại."
+
+msgid "Forbidden"
+msgstr "Không có quyền truy cập"

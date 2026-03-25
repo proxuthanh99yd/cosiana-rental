@@ -34,7 +34,7 @@ defined('ABSPATH') || exit;
         <table class="form-table" role="presentation">
             <?php
             $name = 'unit_id';
-            $label = 'Unit';
+            $label = __('Unit', 'cosiana-rental');
             $type = 'select';
             $value = $item['unit_id'] ?? '';
             $required = true;
@@ -42,7 +42,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'start_date';
-            $label = 'Start Date';
+            $label = __('Start Date', 'cosiana-rental');
             $type = 'date';
             $value = $item['start_date'] ?? '';
             $required = true;
@@ -50,7 +50,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'end_date';
-            $label = 'End Date';
+            $label = __('End Date', 'cosiana-rental');
             $type = 'date';
             $value = $item['end_date'] ?? '';
             $required = true;
@@ -58,7 +58,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'status';
-            $label = 'Status';
+            $label = __('Status', 'cosiana-rental');
             $type = 'select';
             $value = $item['status'] ?? '';
             $required = true;

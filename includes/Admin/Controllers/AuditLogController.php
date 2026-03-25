@@ -46,7 +46,7 @@ class AuditLogController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/audit-logs/list', [
-            'pageTitle' => 'Audit Logs',
+            'pageTitle' => __('Audit Logs', 'cosiana-rental'),
             'listTable' => $listTable,
             'slug'      => $this->getSlug(),
         ]);

@@ -63,7 +63,7 @@ class ReservationController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/reservations/list', [
-            'pageTitle' => 'Reservations',
+            'pageTitle' => __('Reservations', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -78,7 +78,7 @@ class ReservationController extends AbstractController
         }
 
         $this->render('admin/reservations/form', [
-            'pageTitle'   => 'Add New Reservation',
+            'pageTitle'   => __('Add New Reservation', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -102,7 +102,7 @@ class ReservationController extends AbstractController
         $item = $this->repository->findOrFail($id);
 
         $this->render('admin/reservations/form', [
-            'pageTitle'   => 'Edit Reservation',
+            'pageTitle'   => __('Edit Reservation', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -121,11 +121,11 @@ class ReservationController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Reservation created successfully.');
+            $this->addNotice('success', __('Reservation created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/reservations/form', [
-                'pageTitle'   => 'Add New Reservation',
+                'pageTitle'   => __('Add New Reservation', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -146,11 +146,11 @@ class ReservationController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Reservation updated successfully.');
+            $this->addNotice('success', __('Reservation updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/reservations/form', [
-                'pageTitle'   => 'Edit Reservation',
+                'pageTitle'   => __('Edit Reservation', 'cosiana-rental'),
                 'item'        => array_merge($data, ['id' => $id]),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -179,7 +179,7 @@ class ReservationController extends AbstractController
 
         try {
             $this->useCase->confirm($id);
-            $this->addNotice('success', 'Reservation confirmed successfully.');
+            $this->addNotice('success', __('Reservation confirmed successfully.', 'cosiana-rental'));
         } catch (\LogicException $e) {
             $this->addNotice('error', $e->getMessage());
         }
@@ -198,7 +198,7 @@ class ReservationController extends AbstractController
 
         try {
             $this->useCase->cancel($id);
-            $this->addNotice('success', 'Reservation cancelled successfully.');
+            $this->addNotice('success', __('Reservation cancelled successfully.', 'cosiana-rental'));
         } catch (\LogicException $e) {
             $this->addNotice('error', $e->getMessage());
         }

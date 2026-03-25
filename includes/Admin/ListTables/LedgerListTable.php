@@ -10,12 +10,12 @@ class LedgerListTable extends AbstractListTable
     protected function getColumns(): array
     {
         return [
-            'entity_type' => 'Entity Type',
-            'entity_id'   => 'Entity ID',
-            'entry_type'  => 'Entry Type',
-            'amount'      => 'Amount',
-            'description' => 'Description',
-            'created_at'  => 'Created',
+            'entity_type' => __('Entity Type', 'cosiana-rental'),
+            'entity_id'   => __('Entity ID', 'cosiana-rental'),
+            'entry_type'  => __('Entry Type', 'cosiana-rental'),
+            'amount'      => __('Amount', 'cosiana-rental'),
+            'description' => __('Description', 'cosiana-rental'),
+            'created_at'  => __('Created', 'cosiana-rental'),
         ];
     }
 
@@ -75,11 +75,11 @@ class LedgerListTable extends AbstractListTable
         $entryType = (string) ($item['entry_type'] ?? '');
 
         if ($entryType === 'debit') {
-            return '<span style="color:#dc3232;font-weight:600;">debit</span>';
+            return '<span style="color:#dc3232;font-weight:600;">' . esc_html__('debit', 'cosiana-rental') . '</span>';
         }
 
         if ($entryType === 'credit') {
-            return '<span style="color:#46b450;font-weight:600;">credit</span>';
+            return '<span style="color:#46b450;font-weight:600;">' . esc_html__('credit', 'cosiana-rental') . '</span>';
         }
 
         return esc_html($entryType);
@@ -113,7 +113,7 @@ class LedgerListTable extends AbstractListTable
 
         echo '<div class="alignleft actions">';
         echo '<select name="entity_type">';
-        echo '<option value="">All Entity Types</option>';
+        echo '<option value="">' . esc_html__('All Entity Types', 'cosiana-rental') . '</option>';
 
         foreach ($entityTypes as $type) {
             printf(

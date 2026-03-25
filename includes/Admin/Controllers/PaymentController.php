@@ -62,7 +62,7 @@ class PaymentController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/payments/list', [
-            'pageTitle' => 'Payments',
+            'pageTitle' => __('Payments', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -77,7 +77,7 @@ class PaymentController extends AbstractController
         }
 
         $this->render('admin/payments/form', [
-            'pageTitle'   => 'Add New Payment',
+            'pageTitle'   => __('Add New Payment', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -100,7 +100,7 @@ class PaymentController extends AbstractController
         $item = $this->repository->findOrFail($id);
 
         $this->render('admin/payments/form', [
-            'pageTitle'   => 'Edit Payment',
+            'pageTitle'   => __('Edit Payment', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -125,11 +125,11 @@ class PaymentController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Payment created successfully.');
+            $this->addNotice('success', __('Payment created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/payments/form', [
-                'pageTitle'   => 'Add New Payment',
+                'pageTitle'   => __('Add New Payment', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -156,13 +156,13 @@ class PaymentController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Payment updated successfully.');
+            $this->addNotice('success', __('Payment updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
 
             $this->render('admin/payments/form', [
-                'pageTitle'   => 'Edit Payment',
+                'pageTitle'   => __('Edit Payment', 'cosiana-rental'),
                 'item'        => array_merge($item, $data),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -190,7 +190,7 @@ class PaymentController extends AbstractController
 
         try {
             $this->useCase->verify($id);
-            $this->addNotice('success', 'Payment verified successfully.');
+            $this->addNotice('success', __('Payment verified successfully.', 'cosiana-rental'));
         } catch (BusinessException $e) {
             $this->addNotice('error', $e->getMessage());
         }
@@ -209,7 +209,7 @@ class PaymentController extends AbstractController
 
         try {
             $this->useCase->reject($id);
-            $this->addNotice('success', 'Payment rejected successfully.');
+            $this->addNotice('success', __('Payment rejected successfully.', 'cosiana-rental'));
         } catch (BusinessException $e) {
             $this->addNotice('error', $e->getMessage());
         }

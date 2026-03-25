@@ -44,7 +44,7 @@ class RoomTypeController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/room-types/list', [
-            'pageTitle' => 'Room Types',
+            'pageTitle' => __('Room Types', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -59,7 +59,7 @@ class RoomTypeController extends AbstractController
         }
 
         $this->render('admin/room-types/form', [
-            'pageTitle'   => 'Add New Room Type',
+            'pageTitle'   => __('Add New Room Type', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -82,7 +82,7 @@ class RoomTypeController extends AbstractController
         $item = $this->repository->findOrFail($id);
 
         $this->render('admin/room-types/form', [
-            'pageTitle'   => 'Edit Room Type',
+            'pageTitle'   => __('Edit Room Type', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -100,11 +100,11 @@ class RoomTypeController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Room Type created successfully.');
+            $this->addNotice('success', __('Room type created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/room-types/form', [
-                'pageTitle'   => 'Add New Room Type',
+                'pageTitle'   => __('Add New Room Type', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -124,11 +124,11 @@ class RoomTypeController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Room Type updated successfully.');
+            $this->addNotice('success', __('Room type updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/room-types/form', [
-                'pageTitle'   => 'Edit Room Type',
+                'pageTitle'   => __('Edit Room Type', 'cosiana-rental'),
                 'item'        => array_merge($data, ['id' => $id]),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),

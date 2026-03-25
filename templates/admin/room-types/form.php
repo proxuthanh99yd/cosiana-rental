@@ -36,7 +36,7 @@ $entityLabel = $label;
         <table class="form-table" role="presentation">
             <?php
             $name = 'property_id';
-            $label = 'Property';
+            $label = __('Property', 'cosiana-rental');
             $type = 'select';
             $value = $item['property_id'] ?? '';
             $required = true;
@@ -44,7 +44,7 @@ $entityLabel = $label;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'name';
-            $label = 'Name';
+            $label = __('Name', 'cosiana-rental');
             $type = 'text';
             $value = $item['name'] ?? '';
             $required = true;
@@ -52,7 +52,7 @@ $entityLabel = $label;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'base_price';
-            $label = 'Base Price (VND)';
+            $label = __('Base Price (VND)', 'cosiana-rental');
             $type = 'number';
             $value = $item['base_price'] ?? '';
             $required = true;
@@ -61,6 +61,6 @@ $entityLabel = $label;
             ?>
         </table>
 
-        <?php submit_button($isEdit ? 'Update ' . esc_html($entityLabel) : 'Add ' . esc_html($entityLabel)); ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel))); ?>
     </form>
 </div>

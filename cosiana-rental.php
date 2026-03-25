@@ -35,6 +35,10 @@ if (!file_exists($autoloader)) {
 }
 require_once $autoloader;
 
+add_action('init', function () {
+    load_plugin_textdomain('cosiana-rental', false, 'cosiana-rental/languages');
+});
+
 add_action('plugins_loaded', function () {
     $app = \Cosiana\Core\App::getInstance();
     $app->registerProviders([

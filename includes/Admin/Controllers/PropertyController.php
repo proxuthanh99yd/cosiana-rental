@@ -42,7 +42,7 @@ class PropertyController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/properties/list', [
-            'pageTitle' => 'Properties',
+            'pageTitle' => __('Properties', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -57,7 +57,7 @@ class PropertyController extends AbstractController
         }
 
         $this->render('admin/properties/form', [
-            'pageTitle'   => 'Add New Property',
+            'pageTitle'   => __('Add New Property', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -79,7 +79,7 @@ class PropertyController extends AbstractController
         $item = $this->repository->findOrFail($id);
 
         $this->render('admin/properties/form', [
-            'pageTitle'   => 'Edit Property',
+            'pageTitle'   => __('Edit Property', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -96,11 +96,11 @@ class PropertyController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Property created successfully.');
+            $this->addNotice('success', __('Property created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/properties/form', [
-                'pageTitle'   => 'Add New Property',
+                'pageTitle'   => __('Add New Property', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -119,11 +119,11 @@ class PropertyController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Property updated successfully.');
+            $this->addNotice('success', __('Property updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/properties/form', [
-                'pageTitle'   => 'Edit Property',
+                'pageTitle'   => __('Edit Property', 'cosiana-rental'),
                 'item'        => array_merge($data, ['id' => $id]),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),

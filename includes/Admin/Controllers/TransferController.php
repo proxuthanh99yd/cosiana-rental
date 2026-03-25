@@ -46,7 +46,7 @@ class TransferController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/transfers/list', [
-            'pageTitle' => 'Transfers',
+            'pageTitle' => __('Transfers', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -61,7 +61,7 @@ class TransferController extends AbstractController
         }
 
         $this->render('admin/transfers/form', [
-            'pageTitle'   => 'Add New Transfer',
+            'pageTitle'   => __('Add New Transfer', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -89,11 +89,11 @@ class TransferController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Transfer created successfully.');
+            $this->addNotice('success', __('Transfer created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/transfers/form', [
-                'pageTitle'   => 'Add New Transfer',
+                'pageTitle'   => __('Add New Transfer', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -106,7 +106,7 @@ class TransferController extends AbstractController
         } catch (BusinessException $e) {
             $this->addNotice('error', $e->getMessage());
             $this->render('admin/transfers/form', [
-                'pageTitle'   => 'Add New Transfer',
+                'pageTitle'   => __('Add New Transfer', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => [],

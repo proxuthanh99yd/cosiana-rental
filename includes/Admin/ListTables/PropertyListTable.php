@@ -10,9 +10,9 @@ class PropertyListTable extends AbstractListTable
     protected function getColumns(): array
     {
         return [
-            'name'       => 'Name',
-            'address'    => 'Address',
-            'created_at' => 'Created',
+            'name'       => __('Name', 'cosiana-rental'),
+            'address'    => __('Address', 'cosiana-rental'),
+            'created_at' => __('Created', 'cosiana-rental'),
         ];
     }
 
@@ -57,10 +57,11 @@ class PropertyListTable extends AbstractListTable
         $deleteUrl = $this->getDeleteUrl((int) $item['id']);
 
         $actions = [
-            'edit'   => sprintf('<a href="%s">Edit</a>', esc_url($editUrl)),
+            'edit'   => sprintf('<a href="%s">%s</a>', esc_url($editUrl), __('Edit', 'cosiana-rental')),
             'delete' => sprintf(
-                '<a href="%s" class="cosiana-delete-link">Delete</a>',
+                '<a href="%s" class="cosiana-delete-link">%s</a>',
                 esc_url($deleteUrl),
+                __('Delete', 'cosiana-rental'),
             ),
         ];
 

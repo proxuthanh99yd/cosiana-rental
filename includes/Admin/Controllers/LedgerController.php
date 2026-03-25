@@ -37,7 +37,7 @@ class LedgerController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/ledger/list', [
-            'pageTitle' => 'Ledger',
+            'pageTitle' => __('Ledger', 'cosiana-rental'),
             'listTable' => $listTable,
             'slug'      => $this->getSlug(),
         ]);

@@ -46,7 +46,7 @@ class UnitController extends AbstractController
         $listTable->prepare_items();
 
         $this->render('admin/units/list', [
-            'pageTitle' => 'Units',
+            'pageTitle' => __('Units', 'cosiana-rental'),
             'listTable' => $listTable,
             'createUrl' => $listTable->getCreateUrl(),
             'slug'      => $this->getSlug(),
@@ -61,7 +61,7 @@ class UnitController extends AbstractController
         }
 
         $this->render('admin/units/form', [
-            'pageTitle'   => 'Add New Unit',
+            'pageTitle'   => __('Add New Unit', 'cosiana-rental'),
             'item'        => null,
             'isEdit'      => false,
             'errors'      => [],
@@ -84,7 +84,7 @@ class UnitController extends AbstractController
         $item = $this->repository->findOrFail($id);
 
         $this->render('admin/units/form', [
-            'pageTitle'   => 'Edit Unit',
+            'pageTitle'   => __('Edit Unit', 'cosiana-rental'),
             'item'        => $item,
             'isEdit'      => true,
             'errors'      => [],
@@ -102,11 +102,11 @@ class UnitController extends AbstractController
 
         try {
             $this->useCase->create($data);
-            $this->addNotice('success', 'Unit created successfully.');
+            $this->addNotice('success', __('Unit created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/units/form', [
-                'pageTitle'   => 'Add New Unit',
+                'pageTitle'   => __('Add New Unit', 'cosiana-rental'),
                 'item'        => $data,
                 'isEdit'      => false,
                 'errors'      => $this->flattenErrors($e->getErrors()),
@@ -126,11 +126,11 @@ class UnitController extends AbstractController
 
         try {
             $this->useCase->update($id, $data);
-            $this->addNotice('success', 'Unit updated successfully.');
+            $this->addNotice('success', __('Unit updated successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
             $this->render('admin/units/form', [
-                'pageTitle'   => 'Edit Unit',
+                'pageTitle'   => __('Edit Unit', 'cosiana-rental'),
                 'item'        => array_merge($data, ['id' => $id]),
                 'isEdit'      => true,
                 'errors'      => $this->flattenErrors($e->getErrors()),

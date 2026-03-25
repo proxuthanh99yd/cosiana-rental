@@ -53,7 +53,7 @@ defined('ABSPATH') || exit;
             <?php else: ?>
                 <?php
                 $name = 'contract_id';
-                $label = 'Contract';
+                $label = __('Contract', 'cosiana-rental');
                 $type = 'select';
                 $value = $item['contract_id'] ?? '';
                 $required = true;
@@ -64,7 +64,7 @@ defined('ABSPATH') || exit;
 
             <?php
             $name = 'period_start';
-            $label = 'Period Start';
+            $label = __('Period Start', 'cosiana-rental');
             $type = 'date';
             $value = $item['period_start'] ?? '';
             $required = true;
@@ -72,7 +72,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'period_end';
-            $label = 'Period End';
+            $label = __('Period End', 'cosiana-rental');
             $type = 'date';
             $value = $item['period_end'] ?? '';
             $required = true;
@@ -80,7 +80,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'total_amount';
-            $label = 'Total Amount (VND)';
+            $label = __('Total Amount (VND)', 'cosiana-rental');
             $type = 'number';
             $value = $item['total_amount'] ?? '';
             $required = true;
@@ -88,7 +88,7 @@ defined('ABSPATH') || exit;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
             $name = 'due_date';
-            $label = 'Due Date';
+            $label = __('Due Date', 'cosiana-rental');
             $type = 'date';
             $value = $item['due_date'] ?? '';
             $required = true;
@@ -119,6 +119,6 @@ defined('ABSPATH') || exit;
             <?php endif; ?>
         </table>
 
-        <?php submit_button($isEdit ? 'Update ' . esc_html($label) : 'Add ' . esc_html($label)); ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 </div>
