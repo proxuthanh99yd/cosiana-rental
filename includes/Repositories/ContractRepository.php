@@ -72,6 +72,23 @@ class ContractRepository extends AbstractRepository
     }
 
     /**
+     * Find all active contracts whose end_date has passed.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findExpiredContracts(): array
+    {
+        $query = "SELECT * FROM {$this->table}
+            WHERE status = 'active'
+            AND end_date < CURDATE()
+            AND deleted_at IS NULL";
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
      * Paginate contracts with JOINs to units and tenants for display columns.
      *
      * @param array{

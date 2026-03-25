@@ -41,6 +41,7 @@ add_action('plugins_loaded', function () {
         \Cosiana\Providers\DatabaseProvider::class,
         \Cosiana\Providers\AppServiceProvider::class,
         \Cosiana\Providers\ModuleServiceProvider::class,
+        \Cosiana\Providers\EventServiceProvider::class,
     ]);
     $app->boot();
 }, 10);
@@ -51,13 +52,21 @@ register_activation_hook(__FILE__, function () {
     $app = \Cosiana\Core\App::getInstance();
     $app->registerProviders([
         \Cosiana\Providers\DatabaseProvider::class,
+        \Cosiana\Providers\EventServiceProvider::class,
     ]);
     $app->boot();
     $app->runMigrations();
+
+    // Schedule cron jobs
+    $cron = $app->getContainer()->make(\Cosiana\Cron\CronScheduler::class);
+    $cron->scheduleAll();
 
     update_option('cosiana_rental_version', COSIANA_RENTAL_VERSION);
 });
 
 register_deactivation_hook(__FILE__, function () {
-    // Future: clear scheduled events, transients
+    // CronScheduler was already booted by EventServiceProvider during plugins_loaded.
+    $app = \Cosiana\Core\App::getInstance();
+    $cron = $app->getContainer()->make(\Cosiana\Cron\CronScheduler::class);
+    $cron->unscheduleAll();
 });
