@@ -43,11 +43,36 @@ class ContractRepository extends AbstractRepository
     }
 
     /**
-     * Check whether a unit already has an active contract.
+     * Check whether a unit already has an active or booking contract.
      */
     public function hasActiveContract(int $unitId): bool
     {
         return $this->findActiveByUnitId($unitId) !== null;
+    }
+
+    /**
+     * Check if a unit has any active/booking contract overlapping with a date range.
+     *
+     * Booking contracts with expired holding are excluded.
+     */
+    public function hasOverlappingContract(int $unitId, string $startDate, string $endDate, ?int $excludeId = null): bool
+    {
+        $sql = "SELECT COUNT(*) FROM {$this->table}
+            WHERE unit_id = %d
+              AND status IN ('booking', 'active')
+              AND start_date <= %s
+              AND end_date >= %s
+              AND (holding_expires_at IS NULL OR holding_expires_at > NOW())
+              AND deleted_at IS NULL";
+
+        $params = [$unitId, $endDate, $startDate];
+
+        if ($excludeId !== null) {
+            $sql .= ' AND id != %d';
+            $params[] = $excludeId;
+        }
+
+        return (int) $this->wpdb->get_var($this->wpdb->prepare($sql, ...$params)) > 0;
     }
 
     /**
@@ -72,6 +97,30 @@ class ContractRepository extends AbstractRepository
     }
 
     /**
+     * Find active contracts expiring within a given number of days.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findExpiringWithin(int $days): array
+    {
+        $query = $this->wpdb->prepare(
+            "SELECT c.*, u.code AS unit_code, t.name AS tenant_name
+             FROM {$this->table} c
+             LEFT JOIN {$this->wpdb->prefix}cosiana_units u ON c.unit_id = u.id
+             LEFT JOIN {$this->wpdb->prefix}cosiana_tenants t ON c.tenant_id = t.id
+             WHERE c.status = 'active'
+               AND c.end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL %d DAY)
+               AND c.deleted_at IS NULL
+             ORDER BY c.end_date ASC",
+            $days,
+        );
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
      * Find all active contracts whose end_date has passed.
      *
      * @return array<int, array<string, mixed>>
@@ -82,6 +131,42 @@ class ContractRepository extends AbstractRepository
             WHERE status = 'active'
             AND end_date < CURDATE()
             AND deleted_at IS NULL";
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
+     * Find contracts overlapping a date range for units in a given property.
+     *
+     * Used by the booking calendar to show occupancy.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByPropertyAndDateRange(int $propertyId, string $startDate, string $endDate): array
+    {
+        $unitsTable     = $this->wpdb->prefix . 'cosiana_units';
+        $roomTypesTable = $this->wpdb->prefix . 'cosiana_room_types';
+        $tenantsTable   = $this->wpdb->prefix . 'cosiana_tenants';
+
+        $query = $this->wpdb->prepare(
+            "SELECT c.id, c.unit_id, c.start_date, c.end_date, c.status, c.rent_amount,
+                    t.name AS tenant_name
+             FROM {$this->table} c
+             INNER JOIN {$unitsTable} u ON c.unit_id = u.id
+             INNER JOIN {$roomTypesTable} rt ON u.room_type_id = rt.id
+             LEFT JOIN {$tenantsTable} t ON c.tenant_id = t.id
+             WHERE rt.property_id = %d
+               AND c.start_date <= %s
+               AND c.end_date >= %s
+               AND c.status IN ('booking', 'active')
+               AND c.deleted_at IS NULL
+             ORDER BY c.start_date ASC",
+            $propertyId,
+            $endDate,
+            $startDate,
+        );
 
         $results = $this->wpdb->get_results($query, ARRAY_A);
 

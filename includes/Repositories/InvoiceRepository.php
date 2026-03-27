@@ -50,6 +50,59 @@ class InvoiceRepository extends AbstractRepository
     }
 
     /**
+     * Find the deposit invoice for a contract.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findDepositByContractId(int $contractId): ?array
+    {
+        $query = $this->wpdb->prepare(
+            "SELECT * FROM {$this->table} WHERE contract_id = %d AND type = 'deposit' AND deleted_at IS NULL LIMIT 1",
+            $contractId,
+        );
+
+        $row = $this->wpdb->get_row($query, ARRAY_A);
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Find an invoice with a FOR UPDATE lock for transactional operations.
+     *
+     * Must be called inside an open transaction.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findForUpdate(int $id): ?array
+    {
+        $query = $this->wpdb->prepare(
+            "SELECT * FROM {$this->table} WHERE id = %d AND deleted_at IS NULL FOR UPDATE",
+            $id,
+        );
+
+        $row = $this->wpdb->get_row($query, ARRAY_A);
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Atomically increase deposit_applied_amount on an invoice.
+     *
+     * Must be called inside a transaction with prior row lock.
+     */
+    public function increaseDepositApplied(int $id, int $amount): bool
+    {
+        $result = $this->wpdb->query($this->wpdb->prepare(
+            "UPDATE {$this->table} SET deposit_applied_amount = deposit_applied_amount + %d, updated_at = %s WHERE id = %d",
+            $amount,
+            wp_date('Y-m-d H:i:s'),
+            $id,
+        ));
+
+        return $result !== false;
+    }
+
+    /**
      * Update paid amount and status of an invoice.
      */
     public function updatePaidAmount(int $id, int $paidAmount, string $status): bool
