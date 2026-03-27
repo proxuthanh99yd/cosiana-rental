@@ -182,6 +182,7 @@ class InvoiceService
     {
         $validator = new Validator([
             'contract_id'  => [new RequiredRule(), new NumericRule(min: 1)],
+            'type'         => [],
             'period_start' => [new RequiredRule()],
             'period_end'   => [new RequiredRule()],
             'total_amount' => [new RequiredRule(), new NumericRule(min: 1)],
