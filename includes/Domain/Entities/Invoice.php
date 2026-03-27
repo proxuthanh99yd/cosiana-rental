@@ -12,9 +12,11 @@ class Invoice
     private ?int $id;
     private int $contractId;
     private string $invoiceNo;
+    private string $type;
     private DateRange $billingPeriod;
     private Money $totalAmount;
     private Money $paidAmount;
+    private Money $depositAppliedAmount;
     private \DateTimeImmutable $dueDate;
     private string $status;
     private ?\DateTimeImmutable $createdAt;
@@ -23,10 +25,12 @@ class Invoice
     public function __construct(
         int $contractId,
         string $invoiceNo,
+        string $type,
         DateRange $billingPeriod,
         Money $totalAmount,
         \DateTimeImmutable $dueDate,
         ?Money $paidAmount = null,
+        ?Money $depositAppliedAmount = null,
         string $status = 'pending',
         ?int $id = null,
         ?\DateTimeImmutable $createdAt = null,
@@ -34,6 +38,9 @@ class Invoice
     ) {
         if ($contractId <= 0) {
             throw new \InvalidArgumentException('Contract ID must be positive.');
+        }
+        if (!in_array($type, ['deposit', 'rent', 'adjustment'], true)) {
+            throw new \InvalidArgumentException(sprintf('Invalid invoice type: %s', $type));
         }
         if ($totalAmount->isZero()) {
             throw new \InvalidArgumentException('Invoice total amount cannot be zero.');
@@ -45,9 +52,11 @@ class Invoice
         $this->id = $id;
         $this->contractId = $contractId;
         $this->invoiceNo = $invoiceNo;
+        $this->type = $type;
         $this->billingPeriod = $billingPeriod;
         $this->totalAmount = $totalAmount;
         $this->paidAmount = $paidAmount ?? Money::zero();
+        $this->depositAppliedAmount = $depositAppliedAmount ?? Money::zero();
         $this->dueDate = $dueDate;
         $this->status = $status;
         $this->createdAt = $createdAt;
@@ -67,6 +76,11 @@ class Invoice
     public function getInvoiceNo(): string
     {
         return $this->invoiceNo;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
     }
 
     public function getBillingPeriod(): DateRange
@@ -92,6 +106,22 @@ class Invoice
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    public function getDepositAppliedAmount(): Money
+    {
+        return $this->depositAppliedAmount;
+    }
+
+    public function isDeposit(): bool
+    {
+        return $this->type === 'deposit';
+    }
+
+    public function isFullyPaid(): bool
+    {
+        return $this->paidAmount->greaterThan($this->totalAmount)
+            || $this->paidAmount->equals($this->totalAmount);
     }
 
     public function getCreatedAt(): ?\DateTimeImmutable

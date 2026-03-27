@@ -10,6 +10,19 @@ use Cosiana\Core\Exceptions\InvalidStateTransitionException;
 class ContractPolicy
 {
     /**
+     * Assert that a contract can be activated (booking → active).
+     *
+     * @param array<string, mixed> $contract
+     * @throws InvalidStateTransitionException
+     */
+    public function assertCanActivate(array $contract): void
+    {
+        if ($contract['status'] !== 'booking') {
+            throw new InvalidStateTransitionException('contract', $contract['status'], 'activate');
+        }
+    }
+
+    /**
      * Assert that a contract can be terminated.
      *
      * @param array<string, mixed> $contract
@@ -17,7 +30,7 @@ class ContractPolicy
      */
     public function assertCanTerminate(array $contract): void
     {
-        if ($contract['status'] !== 'active') {
+        if (!in_array($contract['status'], ['booking', 'active'], true)) {
             throw new InvalidStateTransitionException('contract', $contract['status'], 'terminate');
         }
     }

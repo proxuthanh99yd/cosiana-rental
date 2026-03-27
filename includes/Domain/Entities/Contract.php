@@ -46,7 +46,7 @@ class Contract
         if ($rentAmount->isZero()) {
             throw new \InvalidArgumentException('Rent amount cannot be zero.');
         }
-        if (!in_array($status, ['active', 'terminated', 'expired'], true)) {
+        if (!in_array($status, ['booking', 'active', 'terminated', 'expired'], true)) {
             throw new \InvalidArgumentException(sprintf('Invalid contract status: %s', $status));
         }
 
@@ -124,10 +124,19 @@ class Contract
         return $this->updatedAt;
     }
 
+    public function activate(): void
+    {
+        if ($this->status !== 'booking') {
+            throw new \LogicException('Only booking contracts can be activated.');
+        }
+        $this->status = 'active';
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
     public function terminate(): void
     {
-        if ($this->status !== 'active') {
-            throw new \LogicException('Only active contracts can be terminated.');
+        if (!in_array($this->status, ['booking', 'active'], true)) {
+            throw new \LogicException('Only booking or active contracts can be terminated.');
         }
         $this->status = 'terminated';
         $this->updatedAt = new \DateTimeImmutable();
@@ -145,6 +154,11 @@ class Contract
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function isBooking(): bool
+    {
+        return $this->status === 'booking';
     }
 
     public function calculateTotalRent(): Money
