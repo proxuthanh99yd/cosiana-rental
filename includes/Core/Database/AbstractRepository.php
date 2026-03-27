@@ -19,6 +19,11 @@ abstract class AbstractRepository
 
     abstract protected function tableName(): string;
 
+    public function getWpdb(): \wpdb
+    {
+        return $this->wpdb;
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
@@ -108,7 +113,13 @@ abstract class AbstractRepository
     /** @param array<string, mixed> $data */
     public function insert(array $data): int
     {
-        $this->wpdb->insert($this->table, $data);
+        $result = $this->wpdb->insert($this->table, $data);
+
+        if ($result === false) {
+            throw new \RuntimeException(
+                sprintf('Failed to insert into %s: %s', $this->table, $this->wpdb->last_error),
+            );
+        }
 
         return (int) $this->wpdb->insert_id;
     }
