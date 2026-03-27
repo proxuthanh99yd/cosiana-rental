@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Cosiana\Providers;
 
 use Cosiana\Admin\Controllers\AuditLogController;
-use Cosiana\Admin\Controllers\AvailabilityController;
+use Cosiana\Admin\Controllers\BookingCalendarController;
 use Cosiana\Admin\Controllers\ContractController;
+use Cosiana\Admin\Controllers\DashboardController;
 use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\LedgerController;
 use Cosiana\Admin\Controllers\PaymentController;
 use Cosiana\Admin\Controllers\PropertyController;
 use Cosiana\Admin\Controllers\ReservationController;
 use Cosiana\Admin\Controllers\RoomTypeController;
+use Cosiana\Admin\Controllers\SeederController;
 use Cosiana\Admin\Controllers\TenantController;
-use Cosiana\Admin\Controllers\TransferController;
 use Cosiana\Admin\Controllers\UnitController;
 use Cosiana\Core\Database\TransactionManager;
 use Cosiana\Core\Events\EventDispatcherInterface;
@@ -25,7 +26,6 @@ use Cosiana\Domain\Policies\ContractPolicy;
 use Cosiana\Domain\Policies\PaymentPolicy;
 use Cosiana\Domain\Policies\UnitAvailabilityPolicy;
 use Cosiana\Repositories\AuditLogRepository;
-use Cosiana\Repositories\AvailabilityRepository;
 use Cosiana\Repositories\ContractRepository;
 use Cosiana\Repositories\InvoiceRepository;
 use Cosiana\Repositories\LedgerRepository;
@@ -37,7 +37,7 @@ use Cosiana\Repositories\TenantRepository;
 use Cosiana\Repositories\TransferRepository;
 use Cosiana\Repositories\UnitRepository;
 use Cosiana\Services\AuditLogService;
-use Cosiana\Services\AvailabilityService;
+use Cosiana\Services\BookingService;
 use Cosiana\Services\ContractService;
 use Cosiana\Services\InvoiceService;
 use Cosiana\Services\LedgerService;
@@ -48,8 +48,8 @@ use Cosiana\Services\RoomTypeService;
 use Cosiana\Services\TenantService;
 use Cosiana\Services\TransferService;
 use Cosiana\Services\UnitService;
-use Cosiana\UseCases\AvailabilityManager;
 use Cosiana\UseCases\ContractLifecycleManager;
+use Cosiana\UseCases\BookingManager;
 use Cosiana\UseCases\InvoiceGenerator;
 use Cosiana\UseCases\LedgerManager;
 use Cosiana\UseCases\PaymentVerifierManager;
@@ -57,7 +57,6 @@ use Cosiana\UseCases\PropertyManager;
 use Cosiana\UseCases\ReservationManager;
 use Cosiana\UseCases\RoomTypeManager;
 use Cosiana\UseCases\TenantManager;
-use Cosiana\UseCases\TransferManager;
 use Cosiana\UseCases\UnitManager;
 
 class ModuleServiceProvider extends ServiceProvider
@@ -85,7 +84,6 @@ class ModuleServiceProvider extends ServiceProvider
             TenantRepository::class,
             RoomTypeRepository::class,
             UnitRepository::class,
-            AvailabilityRepository::class,
             ReservationRepository::class,
             ContractRepository::class,
             InvoiceRepository::class,
@@ -141,14 +139,6 @@ class ModuleServiceProvider extends ServiceProvider
             );
         });
 
-        $this->container->singleton(AvailabilityService::class, function ($c) {
-            return new AvailabilityService(
-                $c->make(AvailabilityRepository::class),
-                $c->make(UnitRepository::class),
-                $c->make(AuditLogService::class)
-            );
-        });
-
         $this->container->singleton(ReservationService::class, function ($c) {
             return new ReservationService(
                 $c->make(ReservationRepository::class),
@@ -196,9 +186,18 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(TransferRepository::class),
                 $c->make(ContractRepository::class),
                 $c->make(UnitRepository::class),
-                $c->make(AvailabilityService::class),
                 $c->make(LedgerService::class),
+                $c->make(InvoiceService::class),
                 $c->make(AuditLogService::class)
+            );
+        });
+
+        $this->container->singleton(BookingService::class, function ($c) {
+            return new BookingService(
+                $c->make(ContractService::class),
+                $c->make(InvoiceService::class),
+                $c->make(ContractRepository::class),
+                $c->make(AuditLogService::class),
             );
         });
     }
@@ -236,7 +235,6 @@ class ModuleServiceProvider extends ServiceProvider
             TenantManager::class      => TenantService::class,
             RoomTypeManager::class    => RoomTypeService::class,
             UnitManager::class        => UnitService::class,
-            AvailabilityManager::class => AvailabilityService::class,
             ReservationManager::class => ReservationService::class,
             LedgerManager::class      => LedgerService::class,
         ];
@@ -257,6 +255,7 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(TransactionManager::class),
                 $c->make(AuditLogService::class),
                 $c->make(ContractService::class),
+                $c->make(TransferService::class),
                 $c->make(UnitRepository::class),
                 $c->make(ContractPolicy::class),
                 $c->make(UnitAvailabilityPolicy::class),
@@ -271,6 +270,10 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(PaymentService::class),
                 $c->make(PaymentPolicy::class),
                 $c->make(EventDispatcherInterface::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(ContractService::class),
+                $c->make(BookingService::class),
+                $c->make(ContractPolicy::class),
             );
         });
 
@@ -284,18 +287,29 @@ class ModuleServiceProvider extends ServiceProvider
             );
         });
 
-        $this->container->singleton(TransferManager::class, function ($c) {
-            return new TransferManager(
+        $this->container->singleton(BookingManager::class, function ($c) {
+            return new BookingManager(
                 $c->make(TransactionManager::class),
                 $c->make(AuditLogService::class),
-                $c->make(TransferService::class),
-                $c->make(UnitAvailabilityPolicy::class),
+                $c->make(BookingService::class),
+                $c->make(ContractRepository::class),
+                $c->make(EventDispatcherInterface::class),
             );
         });
     }
 
     private function registerControllers(): void
     {
+        $this->container->singleton(DashboardController::class, function ($c) {
+            return new DashboardController(
+                $c->make(UnitRepository::class),
+                $c->make(ContractRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(PaymentRepository::class),
+                $c->make(PropertyRepository::class)
+            );
+        });
+
         $this->container->singleton(PropertyController::class, function ($c) {
             return new PropertyController(
                 $c->make(PropertyService::class),
@@ -341,15 +355,6 @@ class ModuleServiceProvider extends ServiceProvider
             );
         });
 
-        $this->container->singleton(AvailabilityController::class, function ($c) {
-            return new AvailabilityController(
-                $c->make(AvailabilityService::class),
-                $c->make(AvailabilityManager::class),
-                $c->make(AvailabilityRepository::class),
-                $c->make(UnitRepository::class)
-            );
-        });
-
         $this->container->singleton(LedgerController::class, function ($c) {
             return new LedgerController(
                 $c->make(LedgerRepository::class)
@@ -362,7 +367,11 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(ContractLifecycleManager::class),
                 $c->make(ContractRepository::class),
                 $c->make(UnitRepository::class),
-                $c->make(TenantRepository::class)
+                $c->make(TenantRepository::class),
+                $c->make(TransferRepository::class),
+                $c->make(RoomTypeRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(LedgerService::class)
             );
         });
 
@@ -384,21 +393,28 @@ class ModuleServiceProvider extends ServiceProvider
             );
         });
 
-        $this->container->singleton(TransferController::class, function ($c) {
-            return new TransferController(
-                $c->make(TransferService::class),
-                $c->make(TransferManager::class),
-                $c->make(TransferRepository::class),
-                $c->make(ContractRepository::class),
-                $c->make(UnitRepository::class)
-            );
-        });
-
         $this->container->singleton(AuditLogController::class, function ($c) {
             return new AuditLogController(
                 $c->make(AuditLogService::class),
                 $c->make(AuditLogRepository::class)
             );
+        });
+
+        $this->container->singleton(BookingCalendarController::class, function ($c) {
+            return new BookingCalendarController(
+                $c->make(BookingManager::class),
+                $c->make(UnitRepository::class),
+                $c->make(ContractRepository::class),
+                $c->make(PropertyRepository::class),
+                $c->make(TenantRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(TenantService::class),
+            );
+        });
+
+        // Dev-only controller (no dependencies)
+        $this->container->singleton(SeederController::class, function () {
+            return new SeederController();
         });
     }
 }
