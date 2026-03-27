@@ -69,18 +69,71 @@ class ContractService
             'end_date'       => $validated['end_date'],
             'rent_amount'    => (int) $validated['rent_amount'],
             'deposit_amount' => (int) $validated['deposit_amount'],
-            'status'         => 'active',
+            'status'         => 'booking',
             'created_by'     => get_current_user_id() ?: null,
             'created_at'     => wp_date('Y-m-d H:i:s'),
         ];
 
         $id = $this->repository->insert($insertData);
 
-        $this->unitRepo->updateStatus((int) $validated['unit_id'], 'occupied');
-
         $this->audit->log('created', 'contract', $id, null, $insertData);
 
         return $id;
+    }
+
+    /**
+     * Activate a booking contract (booking → active).
+     *
+     * @throws BusinessException If the contract is not in booking status.
+     */
+    public function activate(int $id): void
+    {
+        $contract = $this->repository->findOrFail($id);
+
+        if ($contract['status'] !== 'booking') {
+            throw new BusinessException(
+                'Only booking contracts can be activated.',
+                'CONTRACT_NOT_BOOKING',
+            );
+        }
+
+        $this->repository->update($id, [
+            'status'     => 'active',
+            'updated_at' => wp_date('Y-m-d H:i:s'),
+        ]);
+
+        $this->audit->log('activated', 'contract', $id, $contract);
+    }
+
+    /**
+     * Increase the refundable amount on a contract.
+     */
+    public function increaseRefundable(int $id, int $amount): void
+    {
+        $contract = $this->repository->findOrFail($id);
+
+        $current = (int) ($contract['refundable_amount'] ?? 0);
+
+        $this->repository->update($id, [
+            'refundable_amount' => $current + $amount,
+            'updated_at'        => wp_date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Decrease the refundable amount on a contract.
+     */
+    public function decreaseRefundable(int $id, int $amount): void
+    {
+        $contract = $this->repository->findOrFail($id);
+
+        $current = (int) ($contract['refundable_amount'] ?? 0);
+        $newAmount = max(0, $current - $amount);
+
+        $this->repository->update($id, [
+            'refundable_amount' => $newAmount,
+            'updated_at'        => wp_date('Y-m-d H:i:s'),
+        ]);
     }
 
     /**
@@ -115,10 +168,10 @@ class ContractService
     {
         $contract = $this->repository->findOrFail($id);
 
-        if ($contract['status'] !== 'active') {
+        if (!in_array($contract['status'], ['booking', 'active'], true)) {
             throw new BusinessException(
-                'Only active contracts can be terminated.',
-                'CONTRACT_NOT_ACTIVE',
+                'Only booking or active contracts can be terminated.',
+                'CONTRACT_NOT_TERMINABLE',
             );
         }
 
@@ -126,8 +179,6 @@ class ContractService
             'status'     => 'terminated',
             'updated_at' => wp_date('Y-m-d H:i:s'),
         ]);
-
-        $this->unitRepo->updateStatus((int) $contract['unit_id'], 'available');
 
         $this->audit->log('terminated', 'contract', $id, $contract);
     }

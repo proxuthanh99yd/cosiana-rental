@@ -30,13 +30,26 @@ class InvoiceService
     {
         $validated = $this->validateCreate($data);
 
-        // Verify contract exists and is active
         $contract = $this->contractRepo->findOrFail((int) $validated['contract_id']);
 
-        if (($contract['status'] ?? '') !== 'active') {
-            throw new ValidationException([
-                'contract_id' => ['The selected contract is not active.'],
-            ]);
+        // Type-based contract status check:
+        // - deposit invoices: allowed for booking contracts
+        // - rent/adjustment invoices: only for active contracts
+        $type = (string) ($validated['type'] ?? 'rent');
+        $contractStatus = (string) ($contract['status'] ?? '');
+
+        if ($type === 'deposit') {
+            if ($contractStatus !== 'booking') {
+                throw new ValidationException([
+                    'contract_id' => ['Deposit invoices can only be created for booking contracts.'],
+                ]);
+            }
+        } else {
+            if ($contractStatus !== 'active') {
+                throw new ValidationException([
+                    'contract_id' => ['Rent/adjustment invoices can only be created for active contracts.'],
+                ]);
+            }
         }
 
         // Generate invoice number
@@ -45,15 +58,17 @@ class InvoiceService
         $invoiceNo = sprintf('INV-%s-%04d', $yearMonth, $seq);
 
         $insertData = [
-            'contract_id'  => (int) $validated['contract_id'],
-            'invoice_no'   => $invoiceNo,
-            'period_start' => $validated['period_start'],
-            'period_end'   => $validated['period_end'],
-            'total_amount' => (int) $validated['total_amount'],
-            'paid_amount'  => 0,
-            'due_date'     => $validated['due_date'],
-            'status'       => 'pending',
-            'created_at'   => wp_date('Y-m-d H:i:s'),
+            'contract_id'           => (int) $validated['contract_id'],
+            'invoice_no'            => $invoiceNo,
+            'type'                  => $type,
+            'period_start'          => $validated['period_start'],
+            'period_end'            => $validated['period_end'],
+            'total_amount'          => (int) $validated['total_amount'],
+            'paid_amount'           => 0,
+            'deposit_applied_amount' => 0,
+            'due_date'              => $validated['due_date'],
+            'status'                => 'pending',
+            'created_at'            => wp_date('Y-m-d H:i:s'),
         ];
 
         $id = $this->repository->insert($insertData);
@@ -61,6 +76,26 @@ class InvoiceService
         $this->audit->log('created', 'invoice', $id, null, $insertData);
 
         return $id;
+    }
+
+    /**
+     * Create a deposit invoice for a booking contract.
+     *
+     * @return int The new deposit invoice ID.
+     */
+    public function createDepositInvoice(int $contractId, int $amount): int
+    {
+        $contract = $this->contractRepo->findOrFail($contractId);
+        $today = wp_date('Y-m-d');
+
+        return $this->create([
+            'contract_id'  => $contractId,
+            'type'         => 'deposit',
+            'period_start' => $today,
+            'period_end'   => $today,
+            'total_amount' => $amount,
+            'due_date'     => $today,
+        ]);
     }
 
     /**
