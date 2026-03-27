@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Cosiana\UseCases;
 
 use Cosiana\Core\Events\EventDispatcherInterface;
+use Cosiana\Domain\Policies\ContractPolicy;
 use Cosiana\Domain\Policies\PaymentPolicy;
+use Cosiana\Events\ContractActivated;
 use Cosiana\Events\PaymentVerified;
+use Cosiana\Repositories\InvoiceRepository;
+use Cosiana\Services\BookingService;
+use Cosiana\Services\ContractService;
 use Cosiana\Services\PaymentService;
 
 class PaymentVerifierManager extends UseCase
@@ -17,6 +22,10 @@ class PaymentVerifierManager extends UseCase
         private readonly PaymentService $service,
         private readonly PaymentPolicy $policy,
         private readonly EventDispatcherInterface $events,
+        private readonly InvoiceRepository $invoiceRepo,
+        private readonly ContractService $contractService,
+        private readonly BookingService $bookingService,
+        private readonly ContractPolicy $contractPolicy,
     ) {
         parent::__construct($tx, $audit);
     }
@@ -40,14 +49,48 @@ class PaymentVerifierManager extends UseCase
 
     /**
      * Verify a pending payment.
+     *
+     * Flow:
+     * 1. Lock payment row (via PaymentService::verify → findForVerification)
+     * 2. Lock invoice row (SELECT ... FOR UPDATE)
+     * 3. Idempotency check (PaymentService checks status === pending)
+     * 4. Verify payment + update invoice paid_amount + ledger
+     * 5. IF deposit invoice AND fully paid:
+     *    a. Activate contract (booking → active)
+     *    b. Generate rent invoices
+     *    c. Apply deposit deduction across rent invoices (reverse order)
+     *    d. Track excess as refundable_amount
+     *    e. Dispatch ContractActivated event
+     * 6. ELSE: Dispatch PaymentVerified event
      */
     public function verify(int $id): void
     {
         $this->transactional(function () use ($id): void {
+            // Step 1-4: PaymentService handles locking, idempotency check,
+            // status update, invoice paid_amount recalculation, and ledger entry.
             $payment = $this->service->findOrFail($id);
+
+            // Lock the invoice row before verify to prevent concurrent modifications
+            $invoice = $this->invoiceRepo->findForUpdate((int) $payment['invoice_id']);
+            if ($invoice === null) {
+                throw new \Cosiana\Core\Exceptions\EntityNotFoundException('invoice', (int) $payment['invoice_id']);
+            }
 
             $this->service->verify($id);
 
+            // Re-read invoice after verify (paid_amount has been updated)
+            $invoice = $this->invoiceRepo->findOrFail((int) $payment['invoice_id']);
+
+            $invoiceType = (string) ($invoice['type'] ?? 'rent');
+            $isFullyPaid = (int) $invoice['paid_amount'] >= (int) $invoice['total_amount'];
+
+            // Step 5: Deposit-specific activation flow
+            if ($invoiceType === 'deposit' && $isFullyPaid) {
+                $this->handleDepositFullyPaid($invoice);
+                return;
+            }
+
+            // Step 6: Regular payment event
             $this->events->dispatchAfterCommit(
                 new PaymentVerified(
                     $id,
@@ -57,6 +100,78 @@ class PaymentVerifierManager extends UseCase
                 ),
             );
         });
+    }
+
+    /**
+     * Handle deposit invoice fully paid: activate contract + generate invoices + apply deduction.
+     *
+     * @param array<string, mixed> $depositInvoice
+     */
+    private function handleDepositFullyPaid(array $depositInvoice): void
+    {
+        $contractId = (int) $depositInvoice['contract_id'];
+        $contract = $this->contractService->findOrFail($contractId);
+
+        // Only activate if contract is still in booking status
+        if ((string) $contract['status'] !== 'booking') {
+            return;
+        }
+
+        // 5a. Activate contract (booking → active)
+        $this->contractPolicy->assertCanActivate($contract);
+        $this->contractService->activate($contractId);
+
+        // 5b. Generate rent invoices
+        $paymentMonths = (int) ($contract['payment_months'] ?? 1);
+        $rentInvoices = $this->bookingService->generateRentInvoices(
+            $contractId,
+            (string) $contract['start_date'],
+            (string) $contract['end_date'],
+            (int) $contract['rent_amount'],
+            $paymentMonths,
+        );
+
+        // 5c. Apply deposit deduction across rent invoices (last to first)
+        // Source of truth: deposit amount = what was actually paid on the deposit invoice
+        $depositAmount = (int) $depositInvoice['paid_amount'];
+        $remainingDeposit = $depositAmount;
+
+        foreach (array_reverse($rentInvoices) as $rentInvoice) {
+            if ($remainingDeposit <= 0) {
+                break;
+            }
+
+            $invoiceTotal = (int) $rentInvoice['total_amount'];
+            $apply = min($remainingDeposit, $invoiceTotal);
+
+            // Atomic update: deposit_applied_amount += $apply
+            $this->invoiceRepo->increaseDepositApplied((int) $rentInvoice['id'], $apply);
+
+            // If deposit covers the full invoice, mark as paid
+            if ($apply >= $invoiceTotal) {
+                $this->invoiceRepo->updatePaidAmount((int) $rentInvoice['id'], $invoiceTotal, 'paid');
+            }
+
+            $remainingDeposit -= $apply;
+        }
+
+        // 5d. Track excess as refundable
+        if ($remainingDeposit > 0) {
+            $this->contractService->increaseRefundable($contractId, $remainingDeposit);
+        }
+
+        // 5e. Dispatch ContractActivated event (AFTER COMMIT)
+        $rentInvoiceIds = array_map(fn(array $inv) => (int) $inv['id'], $rentInvoices);
+
+        $this->events->dispatchAfterCommit(
+            new ContractActivated(
+                $contractId,
+                (string) $contract['contract_no'],
+                $depositAmount,
+                (int) $depositInvoice['id'],
+                $rentInvoiceIds,
+            ),
+        );
     }
 
     /**
