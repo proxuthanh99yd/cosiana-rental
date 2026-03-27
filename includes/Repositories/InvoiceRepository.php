@@ -103,6 +103,20 @@ class InvoiceRepository extends AbstractRepository
     }
 
     /**
+     * Update only the status of an invoice (without changing paid_amount).
+     */
+    public function updateStatus(int $id, string $status): bool
+    {
+        $result = $this->wpdb->update(
+            $this->table,
+            ['status' => $status, 'updated_at' => wp_date('Y-m-d H:i:s')],
+            ['id' => $id],
+        );
+
+        return $result !== false;
+    }
+
+    /**
      * Update paid amount and status of an invoice.
      */
     public function updatePaidAmount(int $id, int $paidAmount, string $status): bool

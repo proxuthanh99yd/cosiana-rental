@@ -147,9 +147,10 @@ class PaymentVerifierManager extends UseCase
             // Atomic update: deposit_applied_amount += $apply
             $this->invoiceRepo->increaseDepositApplied((int) $rentInvoice['id'], $apply);
 
-            // If deposit covers the full invoice, mark as paid
+            // If deposit covers the full invoice, mark status as paid
+            // but do NOT touch paid_amount — that tracks real payment receipts only
             if ($apply >= $invoiceTotal) {
-                $this->invoiceRepo->updatePaidAmount((int) $rentInvoice['id'], $invoiceTotal, 'paid');
+                $this->invoiceRepo->updateStatus((int) $rentInvoice['id'], 'paid');
             }
 
             $remainingDeposit -= $apply;
