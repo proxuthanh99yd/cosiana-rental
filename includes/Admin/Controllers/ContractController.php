@@ -17,6 +17,7 @@ use Cosiana\Repositories\UnitRepository;
 use Cosiana\Services\ContractService;
 use Cosiana\Services\LedgerService;
 use Cosiana\UseCases\ContractLifecycleManager;
+use Cosiana\UseCases\RefundManager;
 
 class ContractController extends AbstractController
 {
@@ -30,6 +31,7 @@ class ContractController extends AbstractController
         private readonly RoomTypeRepository $roomTypeRepo,
         private readonly InvoiceRepository $invoiceRepo,
         private readonly LedgerService $ledgerService,
+        private readonly RefundManager $refundManager,
     ) {
     }
 
@@ -474,5 +476,37 @@ class ContractController extends AbstractController
             $flat[$field] = $messages[0] ?? '';
         }
         return $flat;
+    }
+
+    /**
+     * AJAX: Process a refund from contract's refundable credit.
+     */
+    public function ajaxRefund(): void
+    {
+        check_ajax_referer('cosiana_refund', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $contractId = (int) ($_POST['contract_id'] ?? 0);
+        $amount = (int) ($_POST['amount'] ?? 0);
+        $method = sanitize_text_field($_POST['method'] ?? '');
+
+        try {
+            $result = $this->refundManager->handle([
+                'contract_id' => $contractId,
+                'amount'      => $amount,
+                'method'      => $method,
+            ]);
+
+            wp_send_json_success([
+                'message'   => __('Refund processed successfully.', 'cosiana-rental'),
+                'refunded'  => $result['refunded'],
+                'remaining' => $result['remaining'],
+            ]);
+        } catch (BusinessException $e) {
+            wp_send_json_error(['message' => $e->getMessage()], 422);
+        }
     }
 }

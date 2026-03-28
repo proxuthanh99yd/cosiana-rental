@@ -202,6 +202,13 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxContractInfo();
         });
 
+        // Refund AJAX hook
+        add_action('wp_ajax_cosiana_refund', function (): void {
+            /** @var ContractController $controller */
+            $controller = $this->container->make(ContractController::class);
+            $controller->ajaxRefund();
+        });
+
         // Enqueue admin assets — CSS loads on all admin pages (menu separators need it),
         // JS only on plugin pages.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
@@ -241,6 +248,7 @@ class AppServiceProvider extends ServiceProvider
                 'ajaxUrl'          => admin_url('admin-ajax.php'),
                 'calendarNonce'    => wp_create_nonce('cosiana_calendar_nonce'),
                 'quickPayNonce'    => wp_create_nonce('cosiana_quick_pay'),
+                'refundNonce'      => wp_create_nonce('cosiana_refund'),
                 'invoiceFormNonce' => wp_create_nonce('cosiana_invoice_form'),
                 'noResults'        => __('No results found.', 'cosiana-rental'),
                 'searching'        => __('Searching...', 'cosiana-rental'),
@@ -268,6 +276,12 @@ class AppServiceProvider extends ServiceProvider
                 'methodCash'       => __('Cash', 'cosiana-rental'),
                 'methodBank'       => __('Bank Transfer', 'cosiana-rental'),
                 'processing'       => __('Processing...', 'cosiana-rental'),
+                'refundTitle'      => __('Refund Credit', 'cosiana-rental'),
+                'refundConfirm'    => __('Confirm Refund', 'cosiana-rental'),
+                'refundSuccess'    => __('Refund processed successfully.', 'cosiana-rental'),
+                'refundAvailable'  => __('Available Credit', 'cosiana-rental'),
+                'refundAmount'     => __('Refund Amount', 'cosiana-rental'),
+                'refundMethod'     => __('Refund Method', 'cosiana-rental'),
             ]);
         });
     }
