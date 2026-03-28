@@ -155,6 +155,36 @@ class InvoiceService
     }
 
     /**
+     * Void all pending/partial invoices for a contract.
+     *
+     * Used when terminating or cancelling a contract.
+     * Does NOT open its own transaction — must be called within caller's transaction.
+     *
+     * @return int Count of voided invoices.
+     */
+    public function voidPendingByContract(int $contractId): int
+    {
+        $invoices = $this->repository->findByContractId($contractId);
+        $count = 0;
+
+        foreach ($invoices as $invoice) {
+            $status = (string) ($invoice['status'] ?? '');
+
+            if (!in_array($status, ['pending', 'partial'], true)) {
+                continue;
+            }
+
+            $this->repository->updateStatus((int) $invoice['id'], 'voided');
+            $this->audit->log('voided', 'invoice', (int) $invoice['id'], $invoice, [
+                'reason' => 'contract_terminated',
+            ]);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
      * Delete an invoice.
      *
      * Only invoices with no payments received (paid_amount == 0) can be deleted.

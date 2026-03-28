@@ -82,7 +82,7 @@ class InvoiceListTable extends AbstractListTable
             __('All', 'cosiana-rental'),
         );
 
-        foreach (['pending', 'partial', 'paid', 'overdue'] as $status) {
+        foreach (['pending', 'partial', 'paid', 'overdue', 'voided'] as $status) {
             $count = $this->repository->count(['status' => $status]);
             $views[$status] = sprintf(
                 '<a href="%s"%s>%s <span class="count">(%d)</span></a>',

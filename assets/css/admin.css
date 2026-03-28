@@ -52,6 +52,7 @@
 
 .cosiana-badge--overdue,
 .cosiana-badge--rejected   { background-color: #d63638; }
+.cosiana-badge--voided     { background-color: #787c82; }
 
 .cosiana-badge--occupied   { background-color: #2271b1; }
 .cosiana-badge--booking   { background-color: #8c5fc7; }

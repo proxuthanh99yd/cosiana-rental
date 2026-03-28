@@ -122,7 +122,9 @@ class ContractLifecycleManager extends UseCase
     }
 
     /**
-     * Terminate an active contract and release the unit.
+     * Terminate an active or booking contract and release the unit.
+     *
+     * Voids all pending/partial invoices before terminating.
      */
     public function terminate(int $id): void
     {
@@ -131,7 +133,14 @@ class ContractLifecycleManager extends UseCase
 
             $this->policy->assertCanTerminate($contract);
 
+            // Void all unpaid invoices before terminating
+            $voidedCount = $this->invoiceService->voidPendingByContract($id);
+
             $this->service->terminate($id);
+
+            $this->auditWrite('terminated', 'contract', $id, null, [
+                'voided_invoices' => $voidedCount,
+            ]);
 
             $this->events->dispatchAfterCommit(
                 new ContractTerminated((int) $contract['id'], (int) $contract['unit_id']),
@@ -141,6 +150,8 @@ class ContractLifecycleManager extends UseCase
 
     /**
      * Expire a contract past its end_date (cron-driven).
+     *
+     * Voids all pending/partial invoices before expiring.
      */
     public function expire(int $id): void
     {
@@ -148,6 +159,8 @@ class ContractLifecycleManager extends UseCase
             $contract = $this->service->findOrFail($id);
 
             $this->policy->assertCanTerminate($contract);
+
+            $this->invoiceService->voidPendingByContract($id);
 
             $this->service->terminate($id);
 
