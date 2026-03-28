@@ -127,8 +127,9 @@ class PaymentService
         // Fetch invoice to compare against total_amount.
         $invoice = $this->invoiceRepo->findOrFail($invoiceId);
         $totalAmount = (int) $invoice['total_amount'];
+        $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
 
-        $newInvoiceStatus = $newPaidAmount >= $totalAmount ? 'paid' : 'partial';
+        $newInvoiceStatus = ($newPaidAmount + $depositApplied) >= $totalAmount ? 'paid' : 'partial';
 
         $this->invoiceRepo->updatePaidAmount($invoiceId, $newPaidAmount, $newInvoiceStatus);
 
