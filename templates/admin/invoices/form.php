@@ -158,7 +158,10 @@ defined('ABSPATH') || exit;
             <?php endif; ?>
         </table>
 
-        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
+        <?php
+        $entityLabel = __('Invoice', 'cosiana-rental');
+        submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel)));
+        ?>
     </form>
 
     <?php if (!$isEdit): ?>
