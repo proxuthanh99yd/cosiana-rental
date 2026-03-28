@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cosiana\Services;
 
 use Cosiana\Core\Exceptions\BusinessException;
+use Cosiana\Core\Validation\Rules\DateRangeRule;
 use Cosiana\Core\Validation\Rules\NumericRule;
 use Cosiana\Core\Validation\Rules\RequiredRule;
 use Cosiana\Core\Validation\Validator;
@@ -50,10 +51,14 @@ class ContractService
             throw new \InvalidArgumentException('The selected tenant does not exist.');
         }
 
-        if ($this->repository->hasActiveContract((int) $validated['unit_id'])) {
+        if ($this->repository->hasOverlappingContract(
+            (int) $validated['unit_id'],
+            $validated['start_date'],
+            $validated['end_date'],
+        )) {
             throw new BusinessException(
-                'This unit already has an active contract.',
-                'UNIT_HAS_ACTIVE_CONTRACT',
+                __('This unit already has an active or booking contract in the selected date range.', 'cosiana-rental'),
+                'OVERLAPPING_CONTRACT',
             );
         }
 
@@ -134,6 +139,9 @@ class ContractService
     {
         $before = $this->repository->findOrFail($id);
 
+        // Merge start_date from existing contract for DateRangeRule validation.
+        $data['start_date'] = $before['start_date'];
+
         $validated = $this->validateUpdate($data);
 
         $updateData = [
@@ -203,7 +211,7 @@ class ContractService
             'unit_id'        => [new RequiredRule(), new NumericRule(min: 1)],
             'tenant_id'      => [new RequiredRule(), new NumericRule(min: 1)],
             'start_date'     => [new RequiredRule()],
-            'end_date'       => [new RequiredRule()],
+            'end_date'       => [new RequiredRule(), new DateRangeRule()],
             'rent_amount'    => [new RequiredRule(), new NumericRule(min: 1)],
             'deposit_amount' => [new RequiredRule(), new NumericRule(min: 0)],
         ]);
@@ -222,7 +230,7 @@ class ContractService
         $validator = new Validator([
             'rent_amount'    => [new RequiredRule(), new NumericRule(min: 1)],
             'deposit_amount' => [new RequiredRule(), new NumericRule(min: 0)],
-            'end_date'       => [new RequiredRule()],
+            'end_date'       => [new RequiredRule(), new DateRangeRule()],
         ]);
 
         return $validator->validate($data);
