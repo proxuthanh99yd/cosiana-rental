@@ -48,7 +48,22 @@ class PaymentVerifierManager extends UseCase
     }
 
     /**
-     * Verify a pending payment.
+     * Verify a pending payment (with its own transaction boundary).
+     *
+     * Use this when calling verify as a standalone operation.
+     * For composing inside another transaction, use verifyInternal().
+     */
+    public function verify(int $id): void
+    {
+        $this->transactional(function () use ($id): void {
+            $this->verifyInternal($id);
+        });
+    }
+
+    /**
+     * Verify a pending payment (no transaction wrapper).
+     *
+     * Must be called inside an existing transaction.
      *
      * Flow:
      * 1. Lock payment row (via PaymentService::verify → findForVerification)
@@ -63,43 +78,41 @@ class PaymentVerifierManager extends UseCase
      *    e. Dispatch ContractActivated event
      * 6. ELSE: Dispatch PaymentVerified event
      */
-    public function verify(int $id): void
+    public function verifyInternal(int $id): void
     {
-        $this->transactional(function () use ($id): void {
-            // Step 1-4: PaymentService handles locking, idempotency check,
-            // status update, invoice paid_amount recalculation, and ledger entry.
-            $payment = $this->service->findOrFail($id);
+        // Step 1-4: PaymentService handles locking, idempotency check,
+        // status update, invoice paid_amount recalculation, and ledger entry.
+        $payment = $this->service->findOrFail($id);
 
-            // Lock the invoice row before verify to prevent concurrent modifications
-            $invoice = $this->invoiceRepo->findForUpdate((int) $payment['invoice_id']);
-            if ($invoice === null) {
-                throw new \Cosiana\Core\Exceptions\EntityNotFoundException('invoice', (int) $payment['invoice_id']);
-            }
+        // Lock the invoice row before verify to prevent concurrent modifications
+        $invoice = $this->invoiceRepo->findForUpdate((int) $payment['invoice_id']);
+        if ($invoice === null) {
+            throw new \Cosiana\Core\Exceptions\EntityNotFoundException('invoice', (int) $payment['invoice_id']);
+        }
 
-            $this->service->verify($id);
+        $this->service->verify($id);
 
-            // Re-read invoice after verify (paid_amount has been updated)
-            $invoice = $this->invoiceRepo->findOrFail((int) $payment['invoice_id']);
+        // Re-read invoice after verify (paid_amount has been updated)
+        $invoice = $this->invoiceRepo->findOrFail((int) $payment['invoice_id']);
 
-            $invoiceType = (string) ($invoice['type'] ?? 'rent');
-            $isFullyPaid = (int) $invoice['paid_amount'] >= (int) $invoice['total_amount'];
+        $invoiceType = (string) ($invoice['type'] ?? 'rent');
+        $isFullyPaid = (int) $invoice['paid_amount'] >= (int) $invoice['total_amount'];
 
-            // Step 5: Deposit-specific activation flow
-            if ($invoiceType === 'deposit' && $isFullyPaid) {
-                $this->handleDepositFullyPaid($invoice);
-                return;
-            }
+        // Step 5: Deposit-specific activation flow
+        if ($invoiceType === 'deposit' && $isFullyPaid) {
+            $this->handleDepositFullyPaid($invoice);
+            return;
+        }
 
-            // Step 6: Regular payment event
-            $this->events->dispatchAfterCommit(
-                new PaymentVerified(
-                    $id,
-                    (int) $payment['invoice_id'],
-                    (int) $payment['amount'],
-                    get_current_user_id() ?: 0,
-                ),
-            );
-        });
+        // Step 6: Regular payment event
+        $this->events->dispatchAfterCommit(
+            new PaymentVerified(
+                $id,
+                (int) $payment['invoice_id'],
+                (int) $payment['amount'],
+                get_current_user_id() ?: 0,
+            ),
+        );
     }
 
     /**
