@@ -34,8 +34,8 @@ class ContractListTable extends AbstractListTable
             'deposit_amount' => __('Deposit', 'cosiana-rental'),
             'start_date'     => __('Start Date', 'cosiana-rental'),
             'end_date'       => __('End Date', 'cosiana-rental'),
+            'days_to_expiry' => __('Expiry', 'cosiana-rental'),
             'status'         => __('Status', 'cosiana-rental'),
-            'created_at'     => __('Created', 'cosiana-rental'),
         ];
     }
 
@@ -48,7 +48,7 @@ class ContractListTable extends AbstractListTable
             'contract_no' => ['contract_no', false],
             'rent_amount' => ['rent_amount', false],
             'start_date'  => ['start_date', false],
-            'created_at'  => ['created_at', true],
+            'end_date'    => ['end_date', false],
         ];
     }
 
@@ -82,7 +82,7 @@ class ContractListTable extends AbstractListTable
             __('All', 'cosiana-rental'),
         );
 
-        foreach (['active', 'terminated', 'expired'] as $status) {
+        foreach (['booking', 'active', 'terminated', 'expired'] as $status) {
             $count = $this->repository->count(['status' => $status]);
             $views[$status] = sprintf(
                 '<a href="%s"%s>%s <span class="count">(%d)</span></a>',
@@ -117,25 +117,57 @@ class ContractListTable extends AbstractListTable
             ),
         ];
 
+        if ($status === 'booking') {
+            $actions['collect_deposit'] = sprintf(
+                '<a href="%s" style="color:#2271b1;font-weight:600;">%s</a>',
+                esc_url($editUrl),
+                esc_html__('Collect Deposit', 'cosiana-rental'),
+            );
+
+            $terminateUrl = wp_nonce_url(
+                admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate&id=' . $id),
+                'terminate_contract_' . $id,
+            );
+            $actions['cancel'] = sprintf(
+                '<a href="%s" class="cosiana-delete-link" style="color:#d63638;">%s</a>',
+                esc_url($terminateUrl),
+                esc_html__('Cancel Booking', 'cosiana-rental'),
+            );
+        }
+
         if ($status === 'active') {
+            $changeUnitUrl = admin_url('admin.php?page=' . $this->getSlug() . '&action=change-unit&id=' . $id);
+            $actions['change-unit'] = sprintf(
+                '<a href="%s">%s</a>',
+                esc_url($changeUnitUrl),
+                esc_html__('Change Unit', 'cosiana-rental'),
+            );
+
             $terminateUrl = wp_nonce_url(
                 admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate&id=' . $id),
                 'terminate_contract_' . $id,
             );
             $actions['terminate'] = sprintf(
-                '<a href="%s" style="color:#d63638;" onclick="return confirm(\'%s\');">%s</a>',
+                '<a href="%s" style="color:#d63638;">%s</a>',
                 esc_url($terminateUrl),
-                esc_js(__('Are you sure you want to terminate this contract?', 'cosiana-rental')),
                 esc_html__('Terminate', 'cosiana-rental'),
             );
         }
 
-        if ($status !== 'active') {
+        if (in_array($status, ['terminated', 'expired'], true)) {
+            $renewUrl = admin_url('admin.php?page=' . $this->getSlug() . '&action=new&renew_from=' . $id);
+            $actions['renew'] = sprintf(
+                '<a href="%s" style="color:#00a32a;">%s</a>',
+                esc_url($renewUrl),
+                esc_html__('Renew', 'cosiana-rental'),
+            );
+        }
+
+        if (!in_array($status, ['active', 'booking'], true)) {
             $deleteUrl = $this->getDeleteUrl($id);
             $actions['delete'] = sprintf(
-                '<a href="%s" class="submitdelete" onclick="return confirm(\'%s\');">%s</a>',
+                '<a href="%s" class="submitdelete cosiana-delete-link">%s</a>',
                 esc_url($deleteUrl),
-                esc_js(__('Are you sure you want to delete this contract?', 'cosiana-rental')),
                 esc_html__('Delete', 'cosiana-rental'),
             );
         }
@@ -184,6 +216,67 @@ class ContractListTable extends AbstractListTable
         ob_start();
         include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
         return (string) ob_get_clean();
+    }
+
+    /**
+     * Render the "days_to_expiry" column with urgency badge.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_days_to_expiry(array $item): string
+    {
+        $status = (string) ($item['status'] ?? '');
+        if ($status !== 'active') {
+            return '&mdash;';
+        }
+
+        $endDate = $item['end_date'] ?? null;
+        if (empty($endDate)) {
+            return '&mdash;';
+        }
+
+        $end = new \DateTime($endDate);
+        $today = new \DateTime(wp_date('Y-m-d'));
+        $days = max(0, (int) $today->diff($end)->format('%r%a'));
+
+        $urgency = match (true) {
+            $days <= 7  => 'urgent',
+            $days <= 30 => 'warn',
+            default     => 'ok',
+        };
+
+        return sprintf(
+            '<span class="cosiana-days-badge cosiana-days--%s">%s</span>',
+            esc_attr($urgency),
+            esc_html(sprintf(_n('%d day', '%d days', $days, 'cosiana-rental'), $days)),
+        );
+    }
+
+    /**
+     * Render table row with expiry highlight for active contracts.
+     *
+     * @param array<string, mixed>|object $item
+     */
+    public function single_row($item): void
+    {
+        $item = (array) $item;
+        $classes = '';
+
+        $status = (string) ($item['status'] ?? '');
+        $endDate = $item['end_date'] ?? null;
+
+        if ($status === 'active' && !empty($endDate)) {
+            $end = new \DateTime($endDate);
+            $today = new \DateTime(wp_date('Y-m-d'));
+            $days = (int) $today->diff($end)->format('%r%a');
+            if ($days >= 0 && $days <= 30) {
+                $classes = 'cosiana-row-expiring';
+            }
+        }
+
+        echo '<tr class="' . esc_attr($classes) . '">';
+        $this->single_row_columns($item);
+        echo '</tr>';
     }
 
     /**
