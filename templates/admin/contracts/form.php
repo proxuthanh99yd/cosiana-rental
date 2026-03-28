@@ -207,6 +207,21 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                     <?php esc_html_e('Renew Contract', 'cosiana-rental'); ?>
                 </a>
             <?php endif; ?>
+            <?php
+            $refundableAmount = (int) ($item['refundable_amount'] ?? 0);
+            if ($refundableAmount > 0 && in_array($itemStatus, ['active', 'terminated', 'expired'], true)):
+            ?>
+                <a href="#" class="button cosiana-refund-link"
+                   data-contract-id="<?php echo esc_attr((string) ($item['id'] ?? 0)); ?>"
+                   data-contract-no="<?php echo esc_attr((string) ($item['contract_no'] ?? '')); ?>"
+                   data-refundable="<?php echo esc_attr((string) $refundableAmount); ?>">
+                    <?php echo esc_html(sprintf(
+                        /* translators: %s refundable amount */
+                        __('Refund (%s VND)', 'cosiana-rental'),
+                        number_format($refundableAmount),
+                    )); ?>
+                </a>
+            <?php endif; ?>
         </p>
     <?php endif; ?>
 

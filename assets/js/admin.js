@@ -116,6 +116,7 @@
         initFormValidation();
         initBookingCalendar();
         initQuickPay();
+        initRefund();
     });
 
     /**
@@ -1494,6 +1495,137 @@
             .catch(function() {
                 submitBtn.disabled = false;
                 submitBtn.textContent = l10n.quickPayConfirm || 'Confirm Payment';
+                cosianaToast('Network error.', 'error');
+            });
+        });
+
+        amountInput.focus();
+        amountInput.select();
+    }
+
+    // ── Refund Modal ──
+
+    function initRefund() {
+        var links = document.querySelectorAll('.cosiana-refund-link');
+        if (!links.length) return;
+
+        var l10n = (typeof cosianaL10n !== 'undefined') ? cosianaL10n : {};
+
+        links.forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                var contractId = link.dataset.contractId;
+                var contractNo = link.dataset.contractNo;
+                var refundable = parseInt(link.dataset.refundable, 10) || 0;
+                renderRefundModal(contractId, contractNo, refundable, l10n);
+            });
+        });
+    }
+
+    function renderRefundModal(contractId, contractNo, refundable, l10n) {
+        var overlay = document.createElement('div');
+        overlay.className = 'cosiana-confirm-overlay';
+
+        var fmtMoney = function(n) { return Number(n).toLocaleString('vi-VN') + ' VND'; };
+
+        var modal = document.createElement('div');
+        modal.className = 'cosiana-confirm-modal cosiana-quick-pay-modal';
+        modal.innerHTML =
+            '<div class="cosiana-confirm__title">' + escHtmlGlobal(l10n.refundTitle || 'Refund Credit') + ' — ' + escHtmlGlobal(contractNo) + '</div>' +
+            '<div class="cosiana-quick-pay__info">' +
+                '<table class="cosiana-quick-pay__table">' +
+                    '<tr class="cosiana-quick-pay__remaining"><td><strong>' + escHtmlGlobal(l10n.refundAvailable || 'Available Credit') + '</strong></td><td class="cosiana-text-right"><strong>' + escHtmlGlobal(fmtMoney(refundable)) + '</strong></td></tr>' +
+                '</table>' +
+            '</div>' +
+            '<div class="cosiana-quick-pay__form">' +
+                '<div class="cosiana-quick-pay__field">' +
+                    '<label>' + escHtmlGlobal(l10n.refundAmount || 'Refund Amount') + '</label>' +
+                    '<input type="number" class="cosiana-refund__amount" value="' + refundable + '" min="1" max="' + refundable + '" step="1">' +
+                '</div>' +
+                '<div class="cosiana-quick-pay__field">' +
+                    '<label>' + escHtmlGlobal(l10n.refundMethod || 'Refund Method') + '</label>' +
+                    '<select class="cosiana-refund__method">' +
+                        '<option value="cash">' + escHtmlGlobal(l10n.methodCash || 'Cash') + '</option>' +
+                        '<option value="bank_transfer">' + escHtmlGlobal(l10n.methodBank || 'Bank Transfer') + '</option>' +
+                    '</select>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cosiana-confirm__actions">' +
+                '<button type="button" class="cosiana-btn cosiana-btn--ghost cosiana-confirm__cancel">' + escHtmlGlobal(l10n.cancelText || 'Cancel') + '</button>' +
+                '<button type="button" class="cosiana-btn cosiana-btn--primary cosiana-refund__submit">' + escHtmlGlobal(l10n.refundConfirm || 'Confirm Refund') + '</button>' +
+            '</div>';
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        requestAnimationFrame(function() {
+            overlay.classList.add('cosiana-confirm-overlay--open');
+        });
+
+        var focusedBefore = document.activeElement;
+
+        function close() {
+            overlay.classList.remove('cosiana-confirm-overlay--open');
+            setTimeout(function() {
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                if (focusedBefore && focusedBefore.focus) focusedBefore.focus();
+            }, 200);
+            document.removeEventListener('keydown', onKey);
+        }
+
+        function onKey(e) {
+            if (e.key === 'Escape') close();
+        }
+
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) close();
+        });
+        modal.querySelector('.cosiana-confirm__cancel').addEventListener('click', close);
+
+        var submitBtn = modal.querySelector('.cosiana-refund__submit');
+        var amountInput = modal.querySelector('.cosiana-refund__amount');
+        var methodSelect = modal.querySelector('.cosiana-refund__method');
+
+        submitBtn.addEventListener('click', function() {
+            var amount = parseInt(amountInput.value, 10) || 0;
+            var method = methodSelect.value;
+
+            if (amount <= 0 || amount > refundable) {
+                cosianaToast('Invalid amount.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = l10n.processing || 'Processing...';
+
+            var formData = new FormData();
+            formData.append('action', 'cosiana_refund');
+            formData.append('_nonce', l10n.refundNonce || '');
+            formData.append('contract_id', contractId);
+            formData.append('amount', amount);
+            formData.append('method', method);
+
+            fetch(l10n.ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData,
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(json) {
+                if (json.success) {
+                    close();
+                    cosianaToast(json.data.message || l10n.refundSuccess || 'Refund processed.', 'success');
+                    setTimeout(function() { window.location.reload(); }, 800);
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = l10n.refundConfirm || 'Confirm Refund';
+                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                }
+            })
+            .catch(function() {
+                submitBtn.disabled = false;
+                submitBtn.textContent = l10n.refundConfirm || 'Confirm Refund';
                 cosianaToast('Network error.', 'error');
             });
         });
