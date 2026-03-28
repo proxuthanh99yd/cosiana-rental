@@ -9,7 +9,6 @@ use Cosiana\Admin\Controllers\BookingCalendarController;
 use Cosiana\Admin\Controllers\ContractController;
 use Cosiana\Admin\Controllers\DashboardController;
 use Cosiana\Admin\Controllers\InvoiceController;
-use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\LedgerController;
 use Cosiana\Admin\Controllers\PaymentController;
 use Cosiana\Admin\Controllers\PropertyController;
