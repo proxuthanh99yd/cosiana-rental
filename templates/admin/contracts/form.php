@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: Contract Form (Add / Edit)
+ * Template: Contract Form (Add / Edit) — Card Layout
  *
  * Expected variables:
  *   $pageTitle     (string)       - Page heading
@@ -33,349 +33,409 @@ $itemStatus = (string) ($item['status'] ?? 'active');
 $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
 ?>
 <div class="wrap">
-    <h1><?php echo esc_html($pageTitle); ?></h1>
-
     <?php if ($isEdit): ?>
-        <div style="margin: 8px 0 16px;">
+        <div class="cosiana-contract-header">
+            <h1><?php echo esc_html($pageTitle); ?></h1>
             <?php
             $status = $itemStatus;
             include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
             ?>
-            <span style="margin-left: 8px; color: #787c82; font-size: 13px;">
-                <?php echo esc_html((string) ($item['contract_no'] ?? '')); ?>
-            </span>
+            <span class="cosiana-contract-no"><?php echo esc_html((string) ($item['contract_no'] ?? '')); ?></span>
         </div>
+    <?php else: ?>
+        <h1><?php echo esc_html($pageTitle); ?></h1>
     <?php endif; ?>
 
     <?php include COSIANA_RENTAL_DIR . 'templates/components/notices.php'; ?>
 
     <?php if ($isLocked): ?>
-        <div class="notice notice-warning inline">
+        <div class="notice notice-warning inline" style="margin-bottom: 16px;">
             <p><?php esc_html_e('This contract has been terminated/expired and cannot be edited.', 'cosiana-rental'); ?></p>
         </div>
     <?php endif; ?>
 
-    <div class="<?php echo $isLocked ? 'cosiana-form-locked' : ''; ?>">
-        <form method="post" action="<?php echo esc_url($formAction); ?>">
-            <?php wp_nonce_field($nonceAction); ?>
-
-            <?php if ($isEdit): ?>
-                <input type="hidden" name="id" value="<?php echo esc_attr((string) ($item['id'] ?? '')); ?>">
-            <?php endif; ?>
-
-            <table class="form-table" role="presentation">
-                <?php if ($isEdit): ?>
-                    <!-- Read-only fields on edit -->
-                    <tr class="form-field">
-                        <th scope="row">
-                            <label><?php esc_html_e('Unit', 'cosiana-rental'); ?></label>
-                        </th>
-                        <td>
-                            <p><strong><?php echo esc_html((string) ($item['unit_code'] ?? '')); ?></strong></p>
-                        </td>
-                    </tr>
-                    <tr class="form-field">
-                        <th scope="row">
-                            <label><?php esc_html_e('Tenant', 'cosiana-rental'); ?></label>
-                        </th>
-                        <td>
-                            <p><?php echo esc_html((string) ($item['tenant_name'] ?? '')); ?></p>
-                        </td>
-                    </tr>
-                    <tr class="form-field">
-                        <th scope="row">
-                            <label><?php esc_html_e('Start Date', 'cosiana-rental'); ?></label>
-                        </th>
-                        <td>
-                            <p><?php echo esc_html((string) ($item['start_date'] ?? '')); ?></p>
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php
-                    $name = 'unit_id';
-                    $label = __('Unit', 'cosiana-rental');
-                    $type = 'select';
-                    $value = $item['unit_id'] ?? '';
-                    $required = true;
-                    $options = $units;
-                    include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-
-                    $name = 'tenant_id';
-                    $label = __('Tenant', 'cosiana-rental');
-                    $type = 'select';
-                    $value = $item['tenant_id'] ?? '';
-                    $required = true;
-                    $options = $tenants;
-                    include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-
-                    $name = 'start_date';
-                    $label = __('Start Date', 'cosiana-rental');
-                    $type = 'date';
-                    $value = $item['start_date'] ?? '';
-                    $required = true;
-                    $options = [];
-                    include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-                    ?>
-                <?php endif; ?>
-
-                <?php
-                // Editable fields (both create and edit)
-                $name = 'end_date';
-                $label = __('End Date', 'cosiana-rental');
-                $type = 'date';
-                $value = $item['end_date'] ?? '';
-                $required = true;
-                $options = [];
-                include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-
-                $name = 'rent_amount';
-                $label = __('Rent Amount (VND)', 'cosiana-rental');
-                $type = 'number';
-                $value = $item['rent_amount'] ?? '';
-                $required = true;
-                $options = [];
-                include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-
-                $name = 'deposit_amount';
-                $label = __('Deposit Amount (VND)', 'cosiana-rental');
-                $type = 'number';
-                $value = $item['deposit_amount'] ?? '';
-                $required = true;
-                $options = [];
-                include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
-                ?>
-            </table>
-
-            <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
-        </form>
-    </div>
-
-    <?php // ── Actions ── ?>
     <?php if ($isEdit): ?>
-        <hr>
-        <h2><?php esc_html_e('Actions', 'cosiana-rental'); ?></h2>
-        <p>
-            <?php if ($itemStatus === 'booking' && !empty($depositInvoice)): ?>
-                <?php
-                $depInvId = (int) ($depositInvoice['id'] ?? 0);
-                $depInvNo = (string) ($depositInvoice['invoice_no'] ?? '');
-                $depTotal = (int) ($depositInvoice['total_amount'] ?? 0);
-                $depPaid  = (int) ($depositInvoice['paid_amount'] ?? 0);
-                $depRemaining = $depTotal - $depPaid;
-                ?>
-                <a href="#" class="button button-primary cosiana-quick-pay-link"
-                   data-invoice-id="<?php echo esc_attr((string) $depInvId); ?>"
-                   data-invoice-no="<?php echo esc_attr($depInvNo); ?>">
-                    <?php esc_html_e('Collect Deposit', 'cosiana-rental'); ?>
-                </a>
-                <span class="description" style="margin-left: 8px;">
-                    <?php echo esc_html(sprintf(
-                        /* translators: %1$s invoice no, %2$s remaining amount */
-                        __('%1$s — Remaining: %2$s VND', 'cosiana-rental'),
-                        $depInvNo,
-                        number_format($depRemaining),
-                    )); ?>
-                </span>
-            <?php endif; ?>
-            <?php if ($itemStatus === 'booking'): ?>
-                <?php
-                $cancelUrl = wp_nonce_url(
-                    admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
-                    'terminate_contract_' . (int) ($item['id'] ?? 0),
-                );
-                ?>
-                <a href="<?php echo esc_url($cancelUrl); ?>" class="button cosiana-delete-link" style="color:#d63638;border-color:#d63638;">
-                    <?php esc_html_e('Cancel Booking', 'cosiana-rental'); ?>
-                </a>
-            <?php endif; ?>
-            <?php if ($itemStatus === 'active'): ?>
-                <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=change-unit&id=' . (int) ($item['id'] ?? 0))); ?>" class="button button-primary">
-                    <?php esc_html_e('Change Unit', 'cosiana-rental'); ?>
-                </a>
-                <?php
-                $terminateUrl = wp_nonce_url(
-                    admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
-                    'terminate_contract_' . (int) ($item['id'] ?? 0),
-                );
-                ?>
-                <a href="<?php echo esc_url($terminateUrl); ?>" class="button cosiana-delete-link" style="color:#d63638;border-color:#d63638;">
-                    <?php esc_html_e('Terminate', 'cosiana-rental'); ?>
-                </a>
-            <?php endif; ?>
-            <?php if (in_array($itemStatus, ['terminated', 'expired'], true)): ?>
-                <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=new&renew_from=' . (int) ($item['id'] ?? 0))); ?>" class="button button-primary">
-                    <?php esc_html_e('Renew Contract', 'cosiana-rental'); ?>
-                </a>
-            <?php endif; ?>
-            <?php
-            $refundableAmount = (int) ($item['refundable_amount'] ?? 0);
-            if ($refundableAmount > 0 && in_array($itemStatus, ['active', 'terminated', 'expired'], true)):
-            ?>
-                <a href="#" class="button cosiana-refund-link"
-                   data-contract-id="<?php echo esc_attr((string) ($item['id'] ?? 0)); ?>"
-                   data-contract-no="<?php echo esc_attr((string) ($item['contract_no'] ?? '')); ?>"
-                   data-refundable="<?php echo esc_attr((string) $refundableAmount); ?>">
-                    <?php echo esc_html(sprintf(
-                        /* translators: %s refundable amount */
-                        __('Refund (%s VND)', 'cosiana-rental'),
-                        number_format($refundableAmount),
-                    )); ?>
-                </a>
-            <?php endif; ?>
-        </p>
-    <?php endif; ?>
+    <!-- ═══ EDIT MODE: Two-column grid ═══ -->
+    <div class="cosiana-contract-grid">
 
-    <?php // ── Financial Summary ── ?>
-    <?php if ($isEdit && isset($totalInvoiced)): ?>
-        <hr>
-        <div class="cosiana-panel">
-            <div class="cosiana-panel-header">
-                <h2><?php esc_html_e('Financial Summary', 'cosiana-rental'); ?></h2>
-                <a href="<?php echo esc_url(admin_url('admin.php?page=cosiana-rental-invoices&search=' . urlencode((string) ($item['contract_no'] ?? '')))); ?>" class="cosiana-panel-link">
-                    <?php esc_html_e('View All Invoices', 'cosiana-rental'); ?>
-                    <span class="dashicons dashicons-arrow-right-alt2"></span>
-                </a>
-            </div>
-            <div class="cosiana-panel-body">
-                <div class="cosiana-financial-summary">
-                    <div class="cosiana-kpi-card cosiana-kpi--blue">
-                        <div class="cosiana-kpi-content">
-                            <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalInvoiced)); ?><small> VND</small></span>
-                            <span class="cosiana-kpi-title"><?php esc_html_e('Total Invoiced', 'cosiana-rental'); ?></span>
-                        </div>
-                    </div>
-                    <div class="cosiana-kpi-card cosiana-kpi--green">
-                        <div class="cosiana-kpi-content">
-                            <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalPaid)); ?><small> VND</small></span>
-                            <span class="cosiana-kpi-title"><?php esc_html_e('Cash Received', 'cosiana-rental'); ?></span>
-                        </div>
-                    </div>
-                    <div class="cosiana-kpi-card cosiana-kpi--purple">
-                        <div class="cosiana-kpi-content">
-                            <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalDepositApplied ?? 0)); ?><small> VND</small></span>
-                            <span class="cosiana-kpi-title"><?php esc_html_e('Deposit Applied', 'cosiana-rental'); ?></span>
-                        </div>
-                    </div>
-                    <div class="cosiana-kpi-card <?php echo $balance > 0 ? 'cosiana-kpi--red' : 'cosiana-kpi--orange'; ?>">
-                        <div class="cosiana-kpi-content">
-                            <span class="cosiana-kpi-value"><?php echo esc_html(number_format(abs($balance))); ?><small> VND</small></span>
-                            <span class="cosiana-kpi-title">
-                                <?php echo $balance > 0
-                                    ? esc_html__('Outstanding', 'cosiana-rental')
-                                    : esc_html__('Credit Balance', 'cosiana-rental'); ?>
-                            </span>
-                        </div>
-                        <div class="cosiana-kpi-footer">
-                            <span class="cosiana-kpi-meta">
-                                <?php echo esc_html(sprintf(
-                                    /* translators: %1$d pending, %2$d paid, %3$d overdue invoice counts */
-                                    __('%1$d pending, %2$d paid, %3$d overdue', 'cosiana-rental'),
-                                    $invoiceCounts['pending'] ?? 0,
-                                    $invoiceCounts['paid'] ?? 0,
-                                    $invoiceCounts['overdue'] ?? 0,
-                                )); ?>
-                            </span>
-                        </div>
-                    </div>
+        <!-- ── Left Column: Contract Form ── -->
+        <div class="cosiana-contract-main <?php echo $isLocked ? 'cosiana-form-locked' : ''; ?>">
+            <div class="cosiana-panel">
+                <div class="cosiana-panel-header">
+                    <h2><?php esc_html_e('Contract Information', 'cosiana-rental'); ?></h2>
                 </div>
+                <div class="cosiana-panel-body">
+                    <form method="post" action="<?php echo esc_url($formAction); ?>">
+                        <?php wp_nonce_field($nonceAction); ?>
+                        <input type="hidden" name="id" value="<?php echo esc_attr((string) ($item['id'] ?? '')); ?>">
 
-                <?php if (!empty($invoices)): ?>
-                    <table class="widefat striped">
-                        <thead>
-                            <tr>
-                                <th><?php esc_html_e('Invoice No', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Type', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Period', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Amount', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Paid', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Deposit Applied', 'cosiana-rental'); ?></th>
-                                <th><?php esc_html_e('Status', 'cosiana-rental'); ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($invoices as $invoice): ?>
-                            <tr>
-                                <td>
-                                    <a href="<?php echo esc_url(admin_url('admin.php?page=cosiana-rental-invoices&action=edit&id=' . (int) $invoice['id'])); ?>">
-                                        <?php echo esc_html((string) ($invoice['invoice_no'] ?? '')); ?>
-                                    </a>
-                                </td>
-                                <td>
-                                    <?php
-                                    $invoiceType = (string) ($invoice['type'] ?? 'rent');
-                                    $typeLabels = [
-                                        'deposit'    => __('Deposit', 'cosiana-rental'),
-                                        'rent'       => __('Rent', 'cosiana-rental'),
-                                        'adjustment' => __('Adjustment', 'cosiana-rental'),
-                                    ];
-                                    echo esc_html($typeLabels[$invoiceType] ?? ucfirst($invoiceType));
-                                    ?>
-                                </td>
-                                <td><?php echo esc_html(($invoice['period_start'] ?? '') . ' — ' . ($invoice['period_end'] ?? '')); ?></td>
-                                <td><?php echo esc_html(number_format((int) ($invoice['total_amount'] ?? 0)) . ' VND'); ?></td>
-                                <td><?php echo esc_html(number_format((int) ($invoice['paid_amount'] ?? 0)) . ' VND'); ?></td>
-                                <td>
-                                    <?php
-                                    $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
-                                    if ($depositApplied > 0) {
-                                        echo esc_html(number_format($depositApplied) . ' VND');
-                                    } else {
-                                        echo '&mdash;';
-                                    }
-                                    ?>
-                                </td>
-                                <td>
-                                    <?php
-                                    $status = (string) ($invoice['status'] ?? '');
-                                    include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
-                                    ?>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
+                        <div class="cosiana-form-row">
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label"><?php esc_html_e('Unit', 'cosiana-rental'); ?></label>
+                                <div class="cosiana-form-static"><strong><?php echo esc_html((string) ($item['unit_code'] ?? '')); ?></strong></div>
+                            </div>
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label"><?php esc_html_e('Tenant', 'cosiana-rental'); ?></label>
+                                <div class="cosiana-form-static"><?php echo esc_html((string) ($item['tenant_name'] ?? '')); ?></div>
+                            </div>
+                        </div>
+
+                        <div class="cosiana-form-row">
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label"><?php esc_html_e('Start Date', 'cosiana-rental'); ?></label>
+                                <div class="cosiana-form-static"><?php echo esc_html((string) ($item['start_date'] ?? '')); ?></div>
+                            </div>
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label" for="end_date"><?php esc_html_e('End Date', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                                <input type="date" name="end_date" id="end_date" value="<?php echo esc_attr($item['end_date'] ?? ''); ?>" />
+                                <?php if (!empty($errors['end_date'])): ?>
+                                    <p class="cosiana-form-error"><?php echo esc_html($errors['end_date']); ?></p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="cosiana-form-group">
+                            <span class="cosiana-duration-badge" id="cosiana-contract-duration"
+                                  data-start-date="<?php echo esc_attr((string) ($item['start_date'] ?? '')); ?>">---</span>
+                        </div>
+
+                        <div class="cosiana-form-row">
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label" for="rent_amount"><?php esc_html_e('Rent Amount (VND)', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                                <input type="number" name="rent_amount" id="rent_amount" value="<?php echo esc_attr($item['rent_amount'] ?? ''); ?>" min="1" />
+                                <?php if (!empty($errors['rent_amount'])): ?>
+                                    <p class="cosiana-form-error"><?php echo esc_html($errors['rent_amount']); ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="cosiana-form-group">
+                                <label class="cosiana-form-label" for="deposit_amount"><?php esc_html_e('Deposit Amount (VND)', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                                <input type="number" name="deposit_amount" id="deposit_amount" value="<?php echo esc_attr($item['deposit_amount'] ?? ''); ?>" min="0" />
+                                <?php if (!empty($errors['deposit_amount'])): ?>
+                                    <p class="cosiana-form-error"><?php echo esc_html($errors['deposit_amount']); ?></p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="cosiana-form-group">
+                            <label class="cosiana-form-label" for="notes"><?php esc_html_e('Notes', 'cosiana-rental'); ?></label>
+                            <textarea name="notes" id="notes" rows="3"><?php echo esc_textarea($item['notes'] ?? ''); ?></textarea>
+                        </div>
+
+                        <div class="cosiana-form-submit">
+                            <?php submit_button(sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)), 'primary', 'submit', false); ?>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-    <?php endif; ?>
 
-    <?php // ── Unit Change History (Timeline) ── ?>
-    <?php if ($isEdit && !empty($transfers)): ?>
-        <div class="cosiana-panel">
-            <div class="cosiana-panel-header">
-                <h2><?php esc_html_e('Unit Change History', 'cosiana-rental'); ?></h2>
-            </div>
-            <div class="cosiana-panel-body">
-                <div class="cosiana-timeline">
-                    <?php foreach ($transfers as $transfer): ?>
+        <!-- ── Right Column: Sidebar ── -->
+        <div class="cosiana-contract-sidebar">
+
+            <!-- Actions Panel -->
+            <div class="cosiana-panel">
+                <div class="cosiana-panel-header">
+                    <h2><?php esc_html_e('Actions', 'cosiana-rental'); ?></h2>
+                </div>
+                <div class="cosiana-panel-body">
+                    <div class="cosiana-actions-grid">
+                        <?php if ($itemStatus === 'booking' && !empty($depositInvoice)): ?>
+                            <?php
+                            $depInvId = (int) ($depositInvoice['id'] ?? 0);
+                            $depInvNo = (string) ($depositInvoice['invoice_no'] ?? '');
+                            $depTotal = (int) ($depositInvoice['total_amount'] ?? 0);
+                            $depPaid  = (int) ($depositInvoice['paid_amount'] ?? 0);
+                            $depRemaining = $depTotal - $depPaid;
+                            ?>
+                            <a href="#" class="cosiana-action-btn cosiana-quick-pay-link"
+                               data-invoice-id="<?php echo esc_attr((string) $depInvId); ?>"
+                               data-invoice-no="<?php echo esc_attr($depInvNo); ?>">
+                                <span class="dashicons dashicons-money-alt"></span>
+                                <?php esc_html_e('Collect Deposit', 'cosiana-rental'); ?>
+                            </a>
+                            <span class="cosiana-actions-desc">
+                                <?php echo esc_html(sprintf(
+                                    '%s — %s: %s VND',
+                                    $depInvNo,
+                                    __('Remaining', 'cosiana-rental'),
+                                    number_format($depRemaining),
+                                )); ?>
+                            </span>
+                        <?php endif; ?>
+
+                        <?php if ($itemStatus === 'booking'): ?>
+                            <?php
+                            $cancelUrl = wp_nonce_url(
+                                admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
+                                'terminate_contract_' . (int) ($item['id'] ?? 0),
+                            );
+                            ?>
+                            <a href="<?php echo esc_url($cancelUrl); ?>" class="cosiana-action-btn cosiana-action-btn--danger cosiana-delete-link">
+                                <span class="dashicons dashicons-dismiss"></span>
+                                <?php esc_html_e('Cancel Booking', 'cosiana-rental'); ?>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($itemStatus === 'active'): ?>
+                            <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=change-unit&id=' . (int) ($item['id'] ?? 0))); ?>" class="cosiana-action-btn">
+                                <span class="dashicons dashicons-randomize"></span>
+                                <?php esc_html_e('Change Unit', 'cosiana-rental'); ?>
+                            </a>
+                            <?php
+                            $terminateUrl = wp_nonce_url(
+                                admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
+                                'terminate_contract_' . (int) ($item['id'] ?? 0),
+                            );
+                            ?>
+                            <a href="<?php echo esc_url($terminateUrl); ?>" class="cosiana-action-btn cosiana-action-btn--danger cosiana-delete-link">
+                                <span class="dashicons dashicons-no"></span>
+                                <?php esc_html_e('Terminate', 'cosiana-rental'); ?>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if (in_array($itemStatus, ['terminated', 'expired'], true)): ?>
+                            <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=new&renew_from=' . (int) ($item['id'] ?? 0))); ?>" class="cosiana-action-btn">
+                                <span class="dashicons dashicons-update"></span>
+                                <?php esc_html_e('Renew Contract', 'cosiana-rental'); ?>
+                            </a>
+                        <?php endif; ?>
+
                         <?php
-                        $priceDiff = (int) ($transfer['price_diff'] ?? 0);
-                        $diffFormatted = $priceDiff > 0
-                            ? '+' . number_format($priceDiff) . ' VND'
-                            : number_format($priceDiff) . ' VND';
-                        $diffColor = $priceDiff > 0 ? '#d63638' : ($priceDiff < 0 ? '#00a32a' : '#787c82');
+                        $refundableAmount = (int) ($item['refundable_amount'] ?? 0);
+                        if ($refundableAmount > 0 && in_array($itemStatus, ['active', 'terminated', 'expired'], true)):
                         ?>
-                        <div class="cosiana-timeline-item">
-                            <div class="cosiana-timeline-date">
-                                <?php echo esc_html((string) ($transfer['effective_date'] ?? '')); ?>
+                            <a href="#" class="cosiana-action-btn cosiana-refund-link"
+                               data-contract-id="<?php echo esc_attr((string) ($item['id'] ?? 0)); ?>"
+                               data-contract-no="<?php echo esc_attr((string) ($item['contract_no'] ?? '')); ?>"
+                               data-refundable="<?php echo esc_attr((string) $refundableAmount); ?>">
+                                <span class="dashicons dashicons-undo"></span>
+                                <?php echo esc_html(sprintf(
+                                    __('Refund (%s VND)', 'cosiana-rental'),
+                                    number_format($refundableAmount),
+                                )); ?>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <?php // ── Financial Summary ── ?>
+            <?php if (isset($totalInvoiced)): ?>
+            <div class="cosiana-panel">
+                <div class="cosiana-panel-header">
+                    <h2><?php esc_html_e('Financial Summary', 'cosiana-rental'); ?></h2>
+                    <a href="<?php echo esc_url(admin_url('admin.php?page=cosiana-rental-invoices&search=' . urlencode((string) ($item['contract_no'] ?? '')))); ?>" class="cosiana-panel-link">
+                        <?php esc_html_e('View All', 'cosiana-rental'); ?>
+                        <span class="dashicons dashicons-arrow-right-alt2"></span>
+                    </a>
+                </div>
+                <div class="cosiana-panel-body">
+                    <div class="cosiana-financial-summary">
+                        <div class="cosiana-kpi-card cosiana-kpi--blue">
+                            <div class="cosiana-kpi-content">
+                                <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalInvoiced)); ?><small> VND</small></span>
+                                <span class="cosiana-kpi-title"><?php esc_html_e('Total Invoiced', 'cosiana-rental'); ?></span>
                             </div>
-                            <div class="cosiana-timeline-body">
-                                <code><?php echo esc_html((string) ($transfer['from_unit_code'] ?? '')); ?></code>
-                                &rarr;
-                                <code><?php echo esc_html((string) ($transfer['to_unit_code'] ?? '')); ?></code>
-                                &nbsp;&middot;&nbsp;
-                                <?php echo esc_html(number_format((int) ($transfer['old_rent'] ?? 0))); ?>
-                                &rarr;
-                                <?php echo esc_html(number_format((int) ($transfer['new_rent'] ?? 0))); ?> VND
-                                &nbsp;
-                                <span style="color: <?php echo esc_attr($diffColor); ?>; font-weight: 600;">
-                                    (<?php echo esc_html($diffFormatted); ?>)
+                        </div>
+                        <div class="cosiana-kpi-card cosiana-kpi--green">
+                            <div class="cosiana-kpi-content">
+                                <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalPaid)); ?><small> VND</small></span>
+                                <span class="cosiana-kpi-title"><?php esc_html_e('Cash Received', 'cosiana-rental'); ?></span>
+                            </div>
+                        </div>
+                        <div class="cosiana-kpi-card cosiana-kpi--purple">
+                            <div class="cosiana-kpi-content">
+                                <span class="cosiana-kpi-value"><?php echo esc_html(number_format($totalDepositApplied ?? 0)); ?><small> VND</small></span>
+                                <span class="cosiana-kpi-title"><?php esc_html_e('Deposit Applied', 'cosiana-rental'); ?></span>
+                            </div>
+                        </div>
+                        <div class="cosiana-kpi-card <?php echo $balance > 0 ? 'cosiana-kpi--red' : 'cosiana-kpi--orange'; ?>">
+                            <div class="cosiana-kpi-content">
+                                <span class="cosiana-kpi-value"><?php echo esc_html(number_format(abs($balance))); ?><small> VND</small></span>
+                                <span class="cosiana-kpi-title">
+                                    <?php echo $balance > 0
+                                        ? esc_html__('Outstanding', 'cosiana-rental')
+                                        : esc_html__('Credit Balance', 'cosiana-rental'); ?>
+                                </span>
+                            </div>
+                            <div class="cosiana-kpi-footer">
+                                <span class="cosiana-kpi-meta">
+                                    <?php echo esc_html(sprintf(
+                                        __('%1$d pending, %2$d paid, %3$d overdue', 'cosiana-rental'),
+                                        $invoiceCounts['pending'] ?? 0,
+                                        $invoiceCounts['paid'] ?? 0,
+                                        $invoiceCounts['overdue'] ?? 0,
+                                    )); ?>
                                 </span>
                             </div>
                         </div>
-                    <?php endforeach; ?>
+                    </div>
+
+                    <?php if (!empty($invoices)): ?>
+                        <table class="widefat striped" style="margin-top: 12px;">
+                            <thead>
+                                <tr>
+                                    <th><?php esc_html_e('Invoice No', 'cosiana-rental'); ?></th>
+                                    <th><?php esc_html_e('Amount', 'cosiana-rental'); ?></th>
+                                    <th><?php esc_html_e('Paid', 'cosiana-rental'); ?></th>
+                                    <th><?php esc_html_e('Status', 'cosiana-rental'); ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($invoices as $invoice): ?>
+                                <tr>
+                                    <td>
+                                        <a href="<?php echo esc_url(admin_url('admin.php?page=cosiana-rental-invoices&action=edit&id=' . (int) $invoice['id'])); ?>">
+                                            <?php echo esc_html((string) ($invoice['invoice_no'] ?? '')); ?>
+                                        </a>
+                                    </td>
+                                    <td class="cosiana-money"><?php echo esc_html(number_format((int) ($invoice['total_amount'] ?? 0))); ?></td>
+                                    <td class="cosiana-money"><?php echo esc_html(number_format((int) ($invoice['paid_amount'] ?? 0))); ?></td>
+                                    <td>
+                                        <?php
+                                        $status = (string) ($invoice['status'] ?? '');
+                                        include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
+                                        ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
                 </div>
             </div>
+            <?php endif; ?>
+
+            <?php // ── Unit Change History (Timeline) ── ?>
+            <?php if (!empty($transfers)): ?>
+            <div class="cosiana-panel">
+                <div class="cosiana-panel-header">
+                    <h2><?php esc_html_e('Unit Change History', 'cosiana-rental'); ?></h2>
+                </div>
+                <div class="cosiana-panel-body">
+                    <div class="cosiana-timeline">
+                        <?php foreach ($transfers as $transfer): ?>
+                            <?php
+                            $priceDiff = (int) ($transfer['price_diff'] ?? 0);
+                            $diffFormatted = $priceDiff > 0
+                                ? '+' . number_format($priceDiff) . ' VND'
+                                : number_format($priceDiff) . ' VND';
+                            $diffColor = $priceDiff > 0 ? '#d63638' : ($priceDiff < 0 ? '#00a32a' : '#787c82');
+                            ?>
+                            <div class="cosiana-timeline-item">
+                                <div class="cosiana-timeline-date">
+                                    <?php echo esc_html((string) ($transfer['effective_date'] ?? '')); ?>
+                                </div>
+                                <div class="cosiana-timeline-body">
+                                    <code><?php echo esc_html((string) ($transfer['from_unit_code'] ?? '')); ?></code>
+                                    &rarr;
+                                    <code><?php echo esc_html((string) ($transfer['to_unit_code'] ?? '')); ?></code>
+                                    &nbsp;&middot;&nbsp;
+                                    <?php echo esc_html(number_format((int) ($transfer['old_rent'] ?? 0))); ?>
+                                    &rarr;
+                                    <?php echo esc_html(number_format((int) ($transfer['new_rent'] ?? 0))); ?> VND
+                                    &nbsp;
+                                    <span style="color: <?php echo esc_attr($diffColor); ?>; font-weight: 600;">
+                                        (<?php echo esc_html($diffFormatted); ?>)
+                                    </span>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+        </div><!-- .cosiana-contract-sidebar -->
+    </div><!-- .cosiana-contract-grid -->
+
+    <?php else: ?>
+    <!-- ═══ CREATE MODE: Single column ═══ -->
+    <div class="cosiana-panel" style="max-width: 720px;">
+        <div class="cosiana-panel-header">
+            <h2><?php esc_html_e('Contract Information', 'cosiana-rental'); ?></h2>
         </div>
+        <div class="cosiana-panel-body">
+            <form method="post" action="<?php echo esc_url($formAction); ?>">
+                <?php wp_nonce_field($nonceAction); ?>
+
+                <div class="cosiana-form-row">
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="unit_id"><?php esc_html_e('Unit', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <select name="unit_id" id="unit_id">
+                            <option value=""><?php esc_html_e('— Select —', 'cosiana-rental'); ?></option>
+                            <?php foreach ($units as $unitId => $unitCode): ?>
+                                <option value="<?php echo esc_attr((string) $unitId); ?>" <?php selected($item['unit_id'] ?? '', (string) $unitId); ?>>
+                                    <?php echo esc_html($unitCode); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (!empty($errors['unit_id'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['unit_id']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="tenant_id"><?php esc_html_e('Tenant', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <select name="tenant_id" id="tenant_id">
+                            <option value=""><?php esc_html_e('— Select —', 'cosiana-rental'); ?></option>
+                            <?php foreach ($tenants as $tenantId => $tenantName): ?>
+                                <option value="<?php echo esc_attr((string) $tenantId); ?>" <?php selected($item['tenant_id'] ?? '', (string) $tenantId); ?>>
+                                    <?php echo esc_html($tenantName); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (!empty($errors['tenant_id'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['tenant_id']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="cosiana-form-row">
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="start_date"><?php esc_html_e('Start Date', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <input type="date" name="start_date" id="start_date" value="<?php echo esc_attr($item['start_date'] ?? ''); ?>" />
+                        <?php if (!empty($errors['start_date'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['start_date']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="end_date"><?php esc_html_e('End Date', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <input type="date" name="end_date" id="end_date" value="<?php echo esc_attr($item['end_date'] ?? ''); ?>" />
+                        <?php if (!empty($errors['end_date'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['end_date']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="cosiana-form-group">
+                    <span class="cosiana-duration-badge" id="cosiana-contract-duration">---</span>
+                </div>
+
+                <div class="cosiana-form-row">
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="rent_amount"><?php esc_html_e('Rent Amount (VND)', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <input type="number" name="rent_amount" id="rent_amount" value="<?php echo esc_attr($item['rent_amount'] ?? ''); ?>" min="1" />
+                        <?php if (!empty($errors['rent_amount'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['rent_amount']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="cosiana-form-group">
+                        <label class="cosiana-form-label" for="deposit_amount"><?php esc_html_e('Deposit Amount (VND)', 'cosiana-rental'); ?> <span class="required">*</span></label>
+                        <input type="number" name="deposit_amount" id="deposit_amount" value="<?php echo esc_attr($item['deposit_amount'] ?? ''); ?>" min="0" />
+                        <?php if (!empty($errors['deposit_amount'])): ?>
+                            <p class="cosiana-form-error"><?php echo esc_html($errors['deposit_amount']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="cosiana-form-group">
+                    <label class="cosiana-form-label" for="notes"><?php esc_html_e('Notes', 'cosiana-rental'); ?></label>
+                    <textarea name="notes" id="notes" rows="3"><?php echo esc_textarea($item['notes'] ?? ''); ?></textarea>
+                </div>
+
+                <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
+            </form>
+        </div>
+    </div>
     <?php endif; ?>
 </div>
