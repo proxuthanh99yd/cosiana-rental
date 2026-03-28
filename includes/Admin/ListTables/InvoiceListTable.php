@@ -27,13 +27,15 @@ class InvoiceListTable extends AbstractListTable
     protected function getColumns(): array
     {
         return [
-            'invoice_no'   => __('Invoice No', 'cosiana-rental'),
-            'contract_no'  => __('Contract', 'cosiana-rental'),
-            'total_amount' => __('Total Amount', 'cosiana-rental'),
-            'paid_amount'  => __('Paid Amount', 'cosiana-rental'),
-            'due_date'     => __('Due Date', 'cosiana-rental'),
-            'status'       => __('Status', 'cosiana-rental'),
-            'created_at'   => __('Created', 'cosiana-rental'),
+            'invoice_no'             => __('Invoice No', 'cosiana-rental'),
+            'type'                   => __('Type', 'cosiana-rental'),
+            'contract_no'            => __('Contract', 'cosiana-rental'),
+            'total_amount'           => __('Total Amount', 'cosiana-rental'),
+            'paid_amount'            => __('Paid', 'cosiana-rental'),
+            'deposit_applied_amount' => __('Deposit Applied', 'cosiana-rental'),
+            'due_date'               => __('Due Date', 'cosiana-rental'),
+            'status'                 => __('Status', 'cosiana-rental'),
+            'created_at'             => __('Created', 'cosiana-rental'),
         ];
     }
 
@@ -104,6 +106,7 @@ class InvoiceListTable extends AbstractListTable
         $id = (int) $item['id'];
         $invoiceNo = esc_html((string) ($item['invoice_no'] ?? ''));
         $paidAmount = (int) ($item['paid_amount'] ?? 0);
+        $status = (string) ($item['status'] ?? '');
 
         $editUrl = $this->getEditUrl($id);
 
@@ -115,13 +118,28 @@ class InvoiceListTable extends AbstractListTable
             ),
         ];
 
+        // Quick Pay action for invoices that can still receive payments
+        if (in_array($status, ['pending', 'partial'], true)) {
+            $totalAmount = (int) ($item['total_amount'] ?? 0);
+            $depositApplied = (int) ($item['deposit_applied_amount'] ?? 0);
+            $remaining = $totalAmount - $paidAmount - $depositApplied;
+
+            if ($remaining > 0) {
+                $actions['quick_pay'] = sprintf(
+                    '<a href="#" class="cosiana-quick-pay-link" data-invoice-id="%d" data-invoice-no="%s">%s</a>',
+                    $id,
+                    esc_attr($invoiceNo),
+                    esc_html__('Quick Pay', 'cosiana-rental'),
+                );
+            }
+        }
+
         // Only allow delete if no payments have been received
         if ($paidAmount === 0) {
             $deleteUrl = $this->getDeleteUrl($id);
             $actions['delete'] = sprintf(
-                '<a href="%s" class="submitdelete" onclick="return confirm(\'%s\');">%s</a>',
+                '<a href="%s" class="submitdelete cosiana-delete-link">%s</a>',
                 esc_url($deleteUrl),
-                esc_js(__('Are you sure you want to delete this invoice?', 'cosiana-rental')),
                 esc_html__('Delete', 'cosiana-rental'),
             );
         }
@@ -145,6 +163,23 @@ class InvoiceListTable extends AbstractListTable
     }
 
     /**
+     * Render the "type" column with a label.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_type(array $item): string
+    {
+        $type = (string) ($item['type'] ?? 'rent');
+        $labels = [
+            'deposit'    => __('Deposit', 'cosiana-rental'),
+            'rent'       => __('Rent', 'cosiana-rental'),
+            'adjustment' => __('Adjustment', 'cosiana-rental'),
+        ];
+
+        return esc_html($labels[$type] ?? ucfirst($type));
+    }
+
+    /**
      * Render the "total_amount" column formatted with VND.
      *
      * @param array<string, mixed> $item
@@ -164,6 +199,22 @@ class InvoiceListTable extends AbstractListTable
     public function column_paid_amount(array $item): string
     {
         $amount = (int) ($item['paid_amount'] ?? 0);
+
+        return esc_html(number_format($amount) . ' VND');
+    }
+
+    /**
+     * Render the "deposit_applied_amount" column formatted with VND.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_deposit_applied_amount(array $item): string
+    {
+        $amount = (int) ($item['deposit_applied_amount'] ?? 0);
+
+        if ($amount === 0) {
+            return '&mdash;';
+        }
 
         return esc_html(number_format($amount) . ' VND');
     }

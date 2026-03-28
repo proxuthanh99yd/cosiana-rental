@@ -1,4 +1,31 @@
 /* Cosiana Rental ERP Admin Styles */
+
+/* ── Admin Menu Separators ── */
+#adminmenu .wp-submenu a[href^="#cosiana-sep-"] {
+    pointer-events: none;
+    cursor: default;
+    color: #9ea3a8 !important;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 8px 12px 4px !important;
+    margin-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    line-height: 1.4;
+}
+
+#adminmenu .wp-submenu a[href^="#cosiana-sep-"]:hover,
+#adminmenu .wp-submenu a[href^="#cosiana-sep-"]:focus {
+    background: none !important;
+    color: #9ea3a8 !important;
+}
+
+#adminmenu .wp-submenu li a[href^="#cosiana-sep-"] .cosiana-menu-sep {
+    display: block;
+}
+
+/* ── Status Badges ── */
 .cosiana-status-badge {
     display: inline-block;
     padding: 2px 8px;
@@ -6,6 +33,127 @@
     font-size: 12px;
     font-weight: 500;
     color: #fff;
+    background-color: #787c82;
+}
+
+.cosiana-badge--active,
+.cosiana-badge--available,
+.cosiana-badge--verified,
+.cosiana-badge--paid,
+.cosiana-badge--confirmed  { background-color: #00a32a; }
+
+.cosiana-badge--pending,
+.cosiana-badge--reserved,
+.cosiana-badge--partial    { background-color: #dba617; }
+
+.cosiana-badge--expired,
+.cosiana-badge--terminated,
+.cosiana-badge--cancelled  { background-color: #787c82; }
+
+.cosiana-badge--overdue,
+.cosiana-badge--rejected   { background-color: #d63638; }
+
+.cosiana-badge--occupied   { background-color: #2271b1; }
+.cosiana-badge--booking   { background-color: #8c5fc7; }
+
+/* ── Row Highlight (expiring contracts) ── */
+.cosiana-row-expiring {
+    background-color: #fef8e7 !important;
+}
+
+/* ── Financial Summary ── */
+.cosiana-financial-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+    .cosiana-financial-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Form Locked State ── */
+.cosiana-form-locked .form-table input,
+.cosiana-form-locked .form-table select,
+.cosiana-form-locked .form-table textarea {
+    pointer-events: none;
+    opacity: 0.6;
+    background-color: #f0f0f1;
+}
+
+.cosiana-form-locked .submit {
+    display: none;
+}
+
+/* ── Timeline ── */
+.cosiana-timeline {
+    position: relative;
+    padding-left: 24px;
+}
+
+.cosiana-timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #c3c4c7;
+}
+
+.cosiana-timeline-item {
+    position: relative;
+    padding-bottom: 16px;
+}
+
+.cosiana-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.cosiana-timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -20px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2271b1;
+    border: 2px solid #fff;
+}
+
+.cosiana-timeline-date {
+    font-size: 12px;
+    color: #787c82;
+    margin-bottom: 4px;
+}
+
+.cosiana-timeline-body {
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.cosiana-timeline-body code {
+    font-size: 12px;
+    padding: 1px 5px;
+    background: #f0f0f1;
+    border-radius: 3px;
+}
+
+/* ── Preview Box ── */
+.cosiana-preview-box {
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    padding: 16px;
+    margin: 8px 0;
+}
+
+.cosiana-preview-box p {
+    margin: 4px 0;
 }
 
 .form-table .form-invalid td {
@@ -29,4 +177,2428 @@
 .cosiana-money {
     font-variant-numeric: tabular-nums;
     text-align: right;
+}
+
+/* Dashboard */
+
+/* ── Header ── */
+.cosiana-dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.cosiana-dash-header h1 {
+    margin-bottom: 0;
+}
+
+.cosiana-dash-filter select {
+    min-width: 200px;
+    vertical-align: middle;
+}
+
+/* ── KPI Cards Row ── */
+.cosiana-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+}
+
+@media (max-width: 1200px) {
+    .cosiana-kpi-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .cosiana-kpi-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cosiana-kpi-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    border-left: 4px solid #c3c4c7;
+    transition: box-shadow 0.2s;
+}
+
+.cosiana-kpi-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.cosiana-kpi--blue  { border-left-color: #2271b1; }
+.cosiana-kpi--green { border-left-color: #00a32a; }
+.cosiana-kpi--purple { border-left-color: #8c5fc7; }
+.cosiana-kpi--orange { border-left-color: #dba617; }
+.cosiana-kpi--red   { border-left-color: #d63638; }
+
+.cosiana-kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cosiana-kpi--blue  .cosiana-kpi-icon { background: #e7f1fa; color: #2271b1; }
+.cosiana-kpi--green .cosiana-kpi-icon { background: #e5f5e8; color: #00a32a; }
+.cosiana-kpi--purple .cosiana-kpi-icon { background: #f0e8f7; color: #8c5fc7; }
+.cosiana-kpi--orange .cosiana-kpi-icon { background: #fef8e7; color: #dba617; }
+.cosiana-kpi--red   .cosiana-kpi-icon { background: #fce8e8; color: #d63638; }
+
+.cosiana-kpi-icon .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.cosiana-kpi-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.cosiana-kpi-value {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #1d2327;
+    font-variant-numeric: tabular-nums;
+}
+
+.cosiana-kpi-value small {
+    font-size: 16px;
+    font-weight: 500;
+    color: #787c82;
+}
+
+.cosiana-kpi-title {
+    display: block;
+    font-size: 13px;
+    color: #787c82;
+    margin-top: 2px;
+}
+
+.cosiana-kpi-footer {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f1;
+    margin-top: 4px;
+}
+
+.cosiana-kpi-meta {
+    font-size: 12px;
+    color: #a7aaad;
+}
+
+.cosiana-kpi-alert {
+    font-size: 12px;
+    color: #d63638;
+    font-weight: 600;
+}
+
+/* Occupancy bar */
+.cosiana-occupancy-bar {
+    flex: 1;
+    height: 6px;
+    background: #f0f0f1;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.cosiana-occupancy-fill {
+    height: 100%;
+    background: #2271b1;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+}
+
+/* Revenue delta */
+.cosiana-kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    gap: 1px;
+}
+
+.cosiana-kpi-delta .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.cosiana-delta--up {
+    color: #00a32a;
+}
+
+.cosiana-delta--down {
+    color: #d63638;
+}
+
+/* ── Two-Column Grid ── */
+.cosiana-dash-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .cosiana-dash-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Panels ── */
+.cosiana-panel {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+
+.cosiana-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.cosiana-panel-header h2 {
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.cosiana-panel-link {
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: #2271b1;
+}
+
+.cosiana-panel-link .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.cosiana-panel-link:hover {
+    color: #135e96;
+}
+
+.cosiana-panel-body {
+    padding: 20px;
+}
+
+.cosiana-panel-body--flush {
+    padding: 0;
+}
+
+.cosiana-panel-body--flush .wp-list-table {
+    border: none;
+    border-radius: 0 0 8px 8px;
+}
+
+.cosiana-panel-body--flush .wp-list-table thead th {
+    border-top: none;
+}
+
+/* ── Unit Status Grid ── */
+.cosiana-unit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.cosiana-unit-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.cosiana-unit-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cosiana-unit--available {
+    background: #e5f5e8;
+}
+
+.cosiana-unit--occupied {
+    background: #e7f1fa;
+}
+
+.cosiana-unit--reserved {
+    background: #fef8e7;
+}
+
+.cosiana-unit-count {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.cosiana-unit--available .cosiana-unit-count { color: #00a32a; }
+.cosiana-unit--occupied  .cosiana-unit-count { color: #2271b1; }
+.cosiana-unit--reserved  .cosiana-unit-count { color: #dba617; }
+
+.cosiana-unit-label {
+    font-size: 13px;
+    color: #50575e;
+    margin-top: 4px;
+}
+
+/* ── Revenue breakdown ── */
+.cosiana-revenue-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.cosiana-revenue-row + .cosiana-revenue-row {
+    border-top: 1px solid #f0f0f1;
+}
+
+.cosiana-revenue-label {
+    font-size: 13px;
+    color: #50575e;
+}
+
+.cosiana-revenue-amount {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+    font-variant-numeric: tabular-nums;
+}
+
+.cosiana-revenue--muted {
+    color: #787c82;
+    font-weight: 400;
+}
+
+/* ── Quick Actions ── */
+.cosiana-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.cosiana-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #2271b1;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.cosiana-action-btn:hover {
+    background: #e7f1fa;
+    border-color: #2271b1;
+    color: #135e96;
+}
+
+.cosiana-action-btn .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #2271b1;
+}
+
+/* ── Alert Items ── */
+.cosiana-alert-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: opacity 0.15s;
+}
+
+.cosiana-alert-item + .cosiana-alert-item {
+    margin-top: 8px;
+}
+
+.cosiana-alert-item:hover {
+    opacity: 0.85;
+}
+
+.cosiana-alert-item span:nth-child(2) {
+    flex: 1;
+}
+
+.cosiana-alert-item .dashicons:last-child {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+}
+
+.cosiana-alert--warning {
+    background: #fef8e7;
+    color: #996800;
+}
+
+.cosiana-alert--danger {
+    background: #fce8e8;
+    color: #8a1116;
+}
+
+/* ── Contract table link ── */
+.cosiana-contract-link {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* ── Days badge ── */
+.cosiana-days-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cosiana-days--urgent {
+    background: #fce8e8;
+    color: #8a1116;
+}
+
+.cosiana-days--warn {
+    background: #fef8e7;
+    color: #996800;
+}
+
+.cosiana-days--ok {
+    background: #f0f0f1;
+    color: #50575e;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Booking Calendar — Modern UI
+   ════════════════════════════════════════════════════════════════ */
+
+.cosiana-booking-wrap {
+    max-width: 100%;
+    padding: 0;
+}
+
+/* ── Toolbar ── */
+.cosiana-cal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cosiana-cal-toolbar__left {
+    display: flex;
+    align-items: center;
+}
+
+.cosiana-cal-toolbar__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1d2327;
+    line-height: 1.3;
+}
+
+.cosiana-cal-toolbar__title .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    color: #2271b1;
+}
+
+.cosiana-cal-toolbar__right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.cosiana-cal-toolbar__filter {
+    margin: 0;
+}
+
+/* View mode toggle buttons */
+.cosiana-cal-view-modes {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: #f0f0f1;
+    border-radius: 8px;
+    padding: 3px;
+}
+
+.cosiana-view-btn {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: #50575e;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+
+.cosiana-view-btn:hover {
+    color: #1d2327;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.cosiana-view-btn--active {
+    background: #fff;
+    color: #2271b1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.cosiana-view-btn--active:hover {
+    background: #fff;
+    color: #2271b1;
+}
+
+/* Custom date range — popover */
+.cosiana-view-custom-wrap {
+    position: relative;
+}
+
+.cosiana-custom-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+    min-width: 260px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.2s, visibility 0.2s, transform 0.2s;
+    pointer-events: none;
+}
+
+.cosiana-custom-popover--open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.cosiana-custom-popover__arrow {
+    position: absolute;
+    top: -6px;
+    right: 16px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-right: none;
+    border-bottom: none;
+    transform: rotate(45deg);
+}
+
+.cosiana-custom-popover__body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cosiana-custom-popover__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cosiana-custom-popover__label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #787c82;
+}
+
+.cosiana-custom-popover__apply {
+    width: 100%;
+    justify-content: center;
+}
+
+.cosiana-range-input {
+    padding: 8px 10px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1d2327;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cosiana-range-input:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.12);
+    outline: none;
+}
+
+/* Custom select wrapper */
+.cosiana-select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f8f9fa;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    padding: 0 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cosiana-select-wrapper:focus-within {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.12);
+}
+
+.cosiana-select-wrapper .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #787c82;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.cosiana-select-wrapper select {
+    border: none;
+    background: transparent;
+    padding: 8px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1d2327;
+    cursor: pointer;
+    min-width: 160px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* Month navigation */
+.cosiana-cal-toolbar__nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cosiana-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    background: #fff;
+    color: #50575e;
+    cursor: pointer;
+    transition: all 0.15s;
+    padding: 0;
+}
+
+.cosiana-nav-btn:hover {
+    background: #f0f0f1;
+    border-color: #c3c4c7;
+    color: #1d2327;
+}
+
+.cosiana-nav-btn .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.cosiana-nav-btn--today {
+    width: auto;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.cosiana-nav-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1d2327;
+    min-width: 140px;
+    text-align: center;
+    padding: 0 8px;
+}
+
+/* ── Stats Bar ── */
+.cosiana-cal-stats {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 16px;
+    padding: 0;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.cosiana-cal-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 24px;
+    border-right: 1px solid #f0f0f1;
+    min-width: 100px;
+}
+
+.cosiana-cal-stat:last-of-type {
+    border-right: none;
+}
+
+.cosiana-cal-stat__value {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #1d2327;
+}
+
+.cosiana-cal-stat__label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #787c82;
+    margin-top: 2px;
+}
+
+.cosiana-cal-stat--occupied .cosiana-cal-stat__value { color: #2271b1; }
+.cosiana-cal-stat--available .cosiana-cal-stat__value { color: #00a32a; }
+.cosiana-cal-stat--rate .cosiana-cal-stat__value { color: #9b59b6; }
+
+/* Legend */
+.cosiana-cal-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    margin-left: auto;
+    font-size: 12px;
+    color: #50575e;
+}
+
+.cosiana-cal-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.cosiana-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.cosiana-dot--active { background: #2271b1; }
+.cosiana-dot--terminated { background: #787c82; }
+.cosiana-dot--expired { background: #c3c4c7; }
+.cosiana-dot--empty { background: #fff; border: 2px solid #00a32a; width: 8px; height: 8px; }
+
+/* ── Calendar Container ── */
+.cosiana-calendar-container {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cosiana-calendar-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 80px 20px;
+    color: #787c82;
+    font-size: 14px;
+}
+
+.cosiana-loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e0e0e0;
+    border-top-color: #2271b1;
+    border-radius: 50%;
+    animation: cosiana-spin 0.7s linear infinite;
+}
+
+@keyframes cosiana-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ── Calendar Grid ── */
+.cosiana-calendar-grid {
+    display: grid;
+    min-width: 960px;
+}
+
+.cosiana-cal-cell {
+    border-right: 1px solid #f0f0f1;
+    border-bottom: 1px solid #eef0f2;
+    padding: 0;
+    font-size: 12px;
+    min-height: 44px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* Corner cell */
+.cosiana-cal-cell--corner {
+    background: #f8f9fa;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #787c82;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    border-right: 2px solid #e0e0e0;
+    min-width: 160px;
+}
+
+/* Header day cells */
+.cosiana-cal-cell--header {
+    background: #f8f9fa;
+    text-align: center;
+    padding: 6px 2px;
+    font-size: 12px;
+    color: #50575e;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    user-select: none;
+}
+
+/* Multi-month: month header row */
+.cosiana-cal-month-header {
+    background: linear-gradient(135deg, #f0f6fc, #e8f0fe);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #2271b1;
+    text-align: center;
+    padding: 6px 8px;
+    border-bottom: 2px solid #d0dff2;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Month boundary separator line */
+.cosiana-cal-cell--month-start {
+    border-left: 2px solid #d0dff2;
+}
+
+.cosiana-cal-cell--header.cosiana-cal-cell--today {
+    background: #eaf3ff;
+}
+
+.cosiana-cal-cell--header.cosiana-cal-cell--weekend {
+    background: #fef8f8;
+}
+
+.cosiana-cal-dow {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #a0a5aa;
+}
+
+.cosiana-cal-cell--weekend .cosiana-cal-dow {
+    color: #d63638;
+}
+
+.cosiana-cal-dom {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    line-height: 1;
+}
+
+.cosiana-cal-dom--today {
+    background: #2271b1;
+    color: #fff;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+/* Room type group header */
+.cosiana-cal-group {
+    background: linear-gradient(135deg, #f0f6fc, #f8f9fa);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #e0e0e0;
+    border-top: 1px solid #e0e0e0;
+}
+
+.cosiana-cal-group__name {
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #2271b1;
+}
+
+.cosiana-cal-group__count {
+    font-size: 11px;
+    color: #787c82;
+    font-weight: 500;
+    background: #fff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+}
+
+/* Unit label cell */
+.cosiana-cal-cell--unit {
+    background: #fff;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    min-width: 160px;
+    border-right: 2px solid #e0e0e0;
+    gap: 2px;
+}
+
+.cosiana-cal-cell--unit.cosiana-cal-cell--alt {
+    background: #fafbfc;
+}
+
+.cosiana-cal-unit__code {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1d2327;
+    line-height: 1.3;
+}
+
+.cosiana-cal-unit__price {
+    font-size: 11px;
+    color: #2271b1;
+    font-weight: 600;
+}
+
+.cosiana-cal-unit__dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+.cosiana-cal-unit__dot--occupied { background: #2271b1; }
+.cosiana-cal-unit__dot--available { background: #00a32a; }
+
+/* Day cells */
+.cosiana-cal-day {
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.cosiana-cal-day:hover {
+    background: #eaf3ff;
+}
+
+.cosiana-cal-day.cosiana-cal-cell--alt {
+    background: #fafbfc;
+}
+
+.cosiana-cal-day.cosiana-cal-cell--alt:hover {
+    background: #eaf3ff;
+}
+
+.cosiana-cal-day--today-col {
+    background: rgba(34, 113, 177, 0.04);
+}
+
+.cosiana-cal-day--weekend-col {
+    background: rgba(214, 54, 56, 0.02);
+}
+
+.cosiana-cal-day.cosiana-cal-cell--alt.cosiana-cal-day--today-col {
+    background: rgba(34, 113, 177, 0.06);
+}
+
+.cosiana-cal-day.cosiana-cal-cell--alt.cosiana-cal-day--weekend-col {
+    background: rgba(214, 54, 56, 0.04);
+}
+
+/* Occupied cells */
+.cosiana-cal-day--occupied {
+    cursor: default;
+}
+
+.cosiana-cal-day--occupied:hover {
+    background: inherit;
+}
+
+/* Booking bars */
+.cosiana-bar {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 2px;
+    border-radius: 6px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.cosiana-bar:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.cosiana-bar--active {
+    background: linear-gradient(135deg, #2271b1, #1a5d99);
+}
+
+.cosiana-bar--terminated {
+    background: linear-gradient(135deg, #787c82, #616568);
+    opacity: 0.8;
+}
+
+.cosiana-bar--expired {
+    background: linear-gradient(135deg, #c3c4c7, #a7a8ab);
+    color: #50575e;
+    opacity: 0.65;
+}
+
+.cosiana-bar__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Selected range */
+.cosiana-cal-day--selected {
+    background: #dce8f7 !important;
+}
+
+.cosiana-cal-day--select-start {
+    background: #c5ddf8 !important;
+    box-shadow: inset 3px 0 0 #2271b1;
+}
+
+.cosiana-cal-day--select-end {
+    background: #c5ddf8 !important;
+    box-shadow: inset -3px 0 0 #2271b1;
+}
+
+/* Tooltip */
+.cosiana-tooltip {
+    position: absolute;
+    background: #1d2327;
+    color: #fff;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    z-index: 100001;
+    pointer-events: none;
+    white-space: pre-line;
+    line-height: 1.5;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    max-width: 250px;
+}
+
+/* ── Booking Panel (Slide-in Overlay) ── */
+.cosiana-booking-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    z-index: 100000;
+    transition: background 0.3s ease;
+}
+
+.cosiana-booking-overlay--open {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.cosiana-booking-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 500px;
+    max-width: 100vw;
+    height: 100%;
+    background: #fff;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    z-index: 100001;
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cosiana-booking-panel--open {
+    transform: translateX(0);
+}
+
+.cosiana-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid #eef0f2;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
+}
+
+.cosiana-panel-head__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cosiana-panel-head__title .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: #2271b1;
+}
+
+.cosiana-panel-head__title h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1d2327;
+}
+
+.cosiana-panel-head__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: #f0f0f1;
+    color: #787c82;
+    cursor: pointer;
+    transition: all 0.15s;
+    padding: 0;
+}
+
+.cosiana-panel-head__close:hover {
+    background: #fef0f0;
+    color: #d63638;
+}
+
+.cosiana-panel-head__close .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.cosiana-panel-content {
+    padding: 24px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* ── Booking Form ── */
+
+/* Unit info card */
+.cosiana-bf-card {
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+}
+
+.cosiana-bf-card--unit {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(135deg, #f0f6fc, #e8f0fe);
+    border: 1px solid #d0dff2;
+}
+
+.cosiana-bf-card__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+}
+
+.cosiana-bf-card__icon .dashicons {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    color: #2271b1;
+}
+
+.cosiana-bf-card__body {
+    flex: 1;
+}
+
+.cosiana-bf-card__title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #1d2327;
+    line-height: 1.3;
+}
+
+.cosiana-bf-card__meta {
+    font-size: 12px;
+    color: #787c82;
+    margin-top: 2px;
+}
+
+/* Form groups */
+.cosiana-bf-group {
+    margin-bottom: 20px;
+}
+
+.cosiana-bf-group__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #1d2327;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.cosiana-bf-group__label .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #2271b1;
+}
+
+/* Form inputs */
+.cosiana-bf-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #1d2327;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+
+.cosiana-bf-input:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.12);
+    outline: none;
+}
+
+/* Grid layout */
+.cosiana-bf-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.cosiana-bf-grid--2 {
+    grid-template-columns: 1fr 1fr;
+}
+
+/* Field with label */
+.cosiana-bf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cosiana-bf-field__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #787c82;
+}
+
+/* Input group with suffix */
+.cosiana-bf-input-group {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cosiana-bf-input-group:focus-within {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.12);
+}
+
+.cosiana-bf-input-group .cosiana-bf-input {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.cosiana-bf-input-group .cosiana-bf-input:focus {
+    box-shadow: none;
+}
+
+.cosiana-bf-input-group__suffix {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #f8f9fa;
+    font-size: 12px;
+    font-weight: 600;
+    color: #787c82;
+    white-space: nowrap;
+    border-left: 1px solid #f0f0f1;
+}
+
+/* Toggle switch */
+.cosiana-bf-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #f8f9fa;
+    transition: background 0.15s;
+}
+
+.cosiana-bf-toggle:hover {
+    background: #f0f0f1;
+}
+
+.cosiana-bf-toggle input[type="checkbox"] {
+    display: none;
+}
+
+.cosiana-bf-toggle__slider {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    background: #c3c4c7;
+    border-radius: 11px;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+
+.cosiana-bf-toggle__slider::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.cosiana-bf-toggle input:checked + .cosiana-bf-toggle__slider {
+    background: #2271b1;
+}
+
+.cosiana-bf-toggle input:checked + .cosiana-bf-toggle__slider::after {
+    transform: translateX(18px);
+}
+
+.cosiana-bf-toggle__text {
+    font-size: 13px;
+    color: #50575e;
+    font-weight: 500;
+}
+
+/* Tenant section header with tabs */
+.cosiana-bf-group__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.cosiana-bf-group__header .cosiana-bf-group__label {
+    margin-bottom: 0;
+}
+
+.cosiana-tenant-tabs {
+    display: flex;
+    gap: 2px;
+    background: #f0f0f1;
+    border-radius: 8px;
+    padding: 2px;
+}
+
+.cosiana-tenant-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #787c82;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.cosiana-tenant-tab .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.cosiana-tenant-tab:hover {
+    color: #1d2327;
+}
+
+.cosiana-tenant-tab--active {
+    background: #fff;
+    color: #2271b1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Tenant panes */
+.cosiana-tenant-pane {
+    display: none;
+}
+
+.cosiana-tenant-pane--active {
+    display: block;
+}
+
+.cosiana-tenant-pane .cosiana-bf-field {
+    margin-bottom: 8px;
+}
+
+.cosiana-tenant-pane .cosiana-bf-field:last-child {
+    margin-bottom: 0;
+}
+
+.cosiana-tenant-pane .cosiana-bf-grid {
+    margin-bottom: 8px;
+}
+
+/* Inline create tenant button */
+.cosiana-btn--secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    background: #f0f0f1;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    color: #2271b1;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 4px;
+}
+
+.cosiana-btn--secondary:hover {
+    background: #e8f0fe;
+    border-color: #2271b1;
+}
+
+.cosiana-btn--secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cosiana-btn--sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.cosiana-btn--sm .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Small spinner for inline buttons */
+.cosiana-loading-spinner--sm {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #dcdcde;
+    border-top-color: #2271b1;
+    border-radius: 50%;
+    animation: cosiana-spin 0.6s linear infinite;
+}
+
+/* Error highlight on input */
+.cosiana-bf-input--error {
+    border-color: #d63638 !important;
+    box-shadow: 0 0 0 1px #d63638 !important;
+}
+
+/* Required asterisk */
+.cosiana-bf-field__label abbr,
+.cosiana-tenant-pane abbr {
+    color: #d63638;
+    text-decoration: none;
+    margin-left: 2px;
+}
+
+/* Tenant autocomplete */
+.cosiana-tenant-autocomplete {
+    position: relative;
+}
+
+.cosiana-autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 10;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.cosiana-autocomplete-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid #f0f0f1;
+    transition: background 0.1s;
+}
+
+.cosiana-autocomplete-item:hover {
+    background: #eaf3ff;
+}
+
+.cosiana-autocomplete-item:last-child {
+    border-bottom: none;
+}
+
+.cosiana-autocomplete-item__name {
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.cosiana-autocomplete-item__phone {
+    font-size: 12px;
+    color: #787c82;
+    margin-left: auto;
+}
+
+.cosiana-autocomplete-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px;
+    color: #787c82;
+    font-size: 13px;
+}
+
+.cosiana-autocomplete-empty .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Tenant chip */
+.cosiana-bf-tenant-card {
+    background: #eaf3ff;
+    border: 1px solid #d0dff2;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.cosiana-bf-tenant-card__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.cosiana-bf-tenant-card__header > .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #2271b1;
+}
+
+.cosiana-bf-tenant-card__name {
+    flex: 1;
+}
+
+.cosiana-bf-tenant-card__remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #787c82;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.15s;
+}
+
+.cosiana-bf-tenant-card__remove:hover {
+    background: #fef0f0;
+    color: #d63638;
+}
+
+.cosiana-bf-tenant-card__remove .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: inherit;
+}
+
+.cosiana-bf-tenant-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 14px 10px;
+    border-top: 1px solid #d0dff2;
+    padding-top: 8px;
+}
+
+.cosiana-bf-tenant-card__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.cosiana-bf-tenant-card__row .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: #787c82;
+}
+
+/* ── Conflict Warning ── */
+.cosiana-bf-conflict-warning {
+    padding: 10px 14px;
+    background: #fef8ee;
+    border: 1px solid #f0c33c;
+    border-left: 4px solid #dba617;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #6e4b00;
+    line-height: 1.5;
+}
+
+.cosiana-bf-conflict-warning .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #dba617;
+    vertical-align: text-bottom;
+    margin-right: 4px;
+}
+
+/* ── Contract Detail Panel ── */
+.cosiana-detail-panel .cosiana-panel-content {
+    overflow-y: auto;
+    padding: 0;
+}
+
+.cosiana-detail-section {
+    padding: 16px 24px;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.cosiana-detail-section:last-child {
+    border-bottom: none;
+}
+
+.cosiana-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cosiana-detail-contract-no {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1d2327;
+    font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+}
+
+.cosiana-status-badge {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    line-height: 1.5;
+}
+
+.cosiana-status-badge--active {
+    background: #eafce3;
+    color: #1a7d0f;
+}
+
+.cosiana-status-badge--terminated {
+    background: #fce4e4;
+    color: #a41c1c;
+}
+
+.cosiana-status-badge--expired {
+    background: #f0f0f1;
+    color: #787c82;
+}
+
+.cosiana-detail-section__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #787c82;
+    margin-bottom: 10px;
+}
+
+.cosiana-detail-section__title .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    color: #a0a5aa;
+}
+
+.cosiana-detail-card {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.cosiana-detail-card__name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 6px;
+}
+
+.cosiana-detail-card__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #50575e;
+    margin-top: 4px;
+}
+
+.cosiana-detail-card__row .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: #a0a5aa;
+}
+
+.cosiana-detail-card__row a {
+    color: #2271b1;
+    text-decoration: none;
+}
+
+.cosiana-detail-card__row a:hover {
+    text-decoration: underline;
+}
+
+.cosiana-detail-card__muted {
+    font-size: 12px;
+    color: #787c82;
+}
+
+.cosiana-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.cosiana-detail-grid__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cosiana-detail-grid__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #a0a5aa;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.cosiana-detail-grid__value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+/* Invoice list inside detail panel */
+.cosiana-detail-invoices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cosiana-detail-inv {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 10px 14px;
+    border-left: 3px solid #dcdcde;
+}
+
+.cosiana-detail-inv__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.cosiana-detail-inv__no {
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+    color: #1d2327;
+}
+
+.cosiana-detail-inv__badge {
+    display: inline-flex;
+    padding: 1px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.cosiana-inv-status--paid {
+    background: #eafce3;
+    color: #1a7d0f;
+}
+
+.cosiana-inv-status--pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.cosiana-inv-status--partial {
+    background: #e8f0fe;
+    color: #2271b1;
+}
+
+.cosiana-inv-status--overdue {
+    background: #fce4e4;
+    color: #a41c1c;
+}
+
+.cosiana-detail-inv__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cosiana-detail-inv__period {
+    font-size: 12px;
+    color: #787c82;
+}
+
+.cosiana-detail-inv__amount {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1d2327;
+}
+
+.cosiana-detail-inv__due {
+    font-size: 11px;
+    color: #a0a5aa;
+    margin-top: 3px;
+}
+
+/* Detail actions */
+.cosiana-detail-actions {
+    padding: 16px 24px;
+    border-top: 1px solid #f0f0f1;
+    display: flex;
+    gap: 8px;
+}
+
+.cosiana-detail-actions .cosiana-btn {
+    flex: 1;
+    justify-content: center;
+}
+
+/* Invoice Preview */
+.cosiana-invoice-preview {
+    background: #f8f9fa;
+    border: 1px solid #eef0f2;
+    border-radius: 10px;
+    padding: 0;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.cosiana-invoice-preview__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 30px 16px;
+    color: #a0a5aa;
+    text-align: center;
+}
+
+.cosiana-invoice-preview__empty .dashicons {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    opacity: 0.5;
+}
+
+.cosiana-invoice-preview__empty p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.cosiana-invoice-preview table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.cosiana-invoice-preview thead th {
+    text-align: left;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e0e0e0;
+    color: #787c82;
+    background: #f0f0f1;
+}
+
+.cosiana-invoice-preview td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef0f2;
+    color: #1d2327;
+}
+
+.cosiana-invoice-preview tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.cosiana-invoice-preview .cosiana-money {
+    text-align: right;
+    font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    font-weight: 600;
+}
+
+.cosiana-invoice-preview .cosiana-preview-total {
+    font-weight: 700;
+    background: #eaf3ff;
+}
+
+.cosiana-invoice-preview .cosiana-preview-total td {
+    border-top: 2px solid #d0dff2;
+    padding: 12px 14px;
+}
+
+.cosiana-invoice-deduct {
+    display: inline-block;
+    font-size: 11px;
+    color: #d63638;
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+.cosiana-invoice-months {
+    display: block;
+    font-size: 11px;
+    color: #a0a5aa;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+/* ── Buttons ── */
+.cosiana-bf-actions {
+    display: flex;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid #eef0f2;
+    margin-top: 8px;
+}
+
+.cosiana-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    line-height: 1.4;
+}
+
+.cosiana-btn .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.cosiana-btn--primary {
+    background: linear-gradient(135deg, #2271b1, #1a5d99);
+    color: #fff;
+    box-shadow: 0 2px 4px rgba(34, 113, 177, 0.3);
+}
+
+.cosiana-btn--primary:hover {
+    background: linear-gradient(135deg, #1a5d99, #135083);
+    box-shadow: 0 3px 8px rgba(34, 113, 177, 0.4);
+    transform: translateY(-1px);
+}
+
+.cosiana-btn--ghost {
+    background: transparent;
+    color: #787c82;
+    border: 1px solid #dcdcde;
+}
+
+.cosiana-btn--ghost:hover {
+    background: #f0f0f1;
+    color: #50575e;
+    border-color: #c3c4c7;
+}
+
+/* ── Calendar empty state ── */
+.cosiana-calendar-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 80px 20px;
+    text-align: center;
+    color: #a0a5aa;
+}
+
+.cosiana-calendar-empty .dashicons {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    opacity: 0.4;
+}
+
+.cosiana-calendar-empty p {
+    margin: 0;
+    font-size: 14px;
+    color: #787c82;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+    .cosiana-booking-panel {
+        width: 100vw;
+    }
+
+    .cosiana-bf-grid--2 {
+        grid-template-columns: 1fr;
+    }
+
+    .cosiana-cal-stats {
+        flex-wrap: wrap;
+    }
+
+    .cosiana-cal-legend {
+        width: 100%;
+        padding: 10px 16px;
+        border-top: 1px solid #f0f0f1;
+    }
+}
+
+@media (max-width: 600px) {
+    .cosiana-cal-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .cosiana-cal-toolbar__right {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .cosiana-cal-view-modes {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .cosiana-custom-popover {
+        right: auto;
+        left: 0;
+    }
+
+    .cosiana-custom-popover__arrow {
+        right: auto;
+        left: 16px;
+    }
+
+    .cosiana-panel-content {
+        padding: 16px;
+    }
+}
+
+/* ══════════════════════════════════════════════════
+   Toast Notification
+   ══════════════════════════════════════════════════ */
+
+.cosiana-toast-container {
+    position: fixed;
+    top: 42px; /* below WP admin bar */
+    right: 20px;
+    z-index: 160100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.cosiana-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 300px;
+    max-width: 440px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity .3s, transform .3s;
+}
+
+.cosiana-toast--visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.cosiana-toast--exit {
+    opacity: 0;
+    transform: translateX(40px);
+}
+
+.cosiana-toast--error {
+    background: #fef0f0;
+    border: 1px solid #f5c6c6;
+    color: #8a1f1f;
+}
+
+.cosiana-toast--success {
+    background: #edf7ee;
+    border: 1px solid #b8dfba;
+    color: #1a5e1f;
+}
+
+.cosiana-toast__icon {
+    flex-shrink: 0;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+}
+
+.cosiana-toast--error .cosiana-toast__icon { color: #d63638; }
+.cosiana-toast--success .cosiana-toast__icon { color: #00a32a; }
+
+.cosiana-toast__msg {
+    flex: 1;
+    white-space: pre-line;
+}
+
+.cosiana-toast__close {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    color: inherit;
+    opacity: .5;
+    padding: 0 0 0 8px;
+    transition: opacity .15s;
+}
+
+.cosiana-toast__close:hover {
+    opacity: 1;
+}
+
+/* ══════════════════════════════════════════════════
+   Confirm Modal
+   ══════════════════════════════════════════════════ */
+
+.cosiana-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 160200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .45);
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.cosiana-confirm-overlay--open {
+    opacity: 1;
+}
+
+.cosiana-confirm-modal {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .2);
+    padding: 28px 32px 24px;
+    width: 90%;
+    max-width: 420px;
+    transform: scale(.95);
+    transition: transform .2s;
+}
+
+.cosiana-confirm-overlay--open .cosiana-confirm-modal {
+    transform: scale(1);
+}
+
+.cosiana-confirm__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 8px;
+}
+
+.cosiana-confirm__message {
+    font-size: 14px;
+    color: #50575e;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.cosiana-confirm__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cosiana-confirm__actions .cosiana-btn {
+    min-width: 90px;
+    justify-content: center;
+}
+
+/* ── Quick Pay Modal ────────────────────────────── */
+
+.cosiana-quick-pay-modal {
+    max-width: 420px;
+}
+
+.cosiana-quick-pay__info {
+    margin-bottom: 20px;
+}
+
+.cosiana-quick-pay__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cosiana-quick-pay__table td {
+    padding: 6px 0;
+    font-size: 13px;
+    color: #50575e;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.cosiana-quick-pay__table tr:last-child td {
+    border-bottom: none;
+}
+
+.cosiana-quick-pay__remaining td {
+    padding-top: 10px;
+    font-size: 14px;
+    color: #1d2327;
+}
+
+.cosiana-text-right {
+    text-align: right;
+}
+
+.cosiana-quick-pay__form {
+    margin-bottom: 20px;
+}
+
+.cosiana-quick-pay__field {
+    margin-bottom: 12px;
+}
+
+.cosiana-quick-pay__field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 4px;
+}
+
+.cosiana-quick-pay__field input,
+.cosiana-quick-pay__field select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.cosiana-quick-pay__field input:focus,
+.cosiana-quick-pay__field select:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
+    outline: none;
+}
+
+.cosiana-quick-pay__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
