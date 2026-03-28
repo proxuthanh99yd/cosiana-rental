@@ -103,7 +103,7 @@ class InvoiceController extends AbstractController
     protected function store(Request $request): void
     {
         $request->requireNonce($this->getNonceAction());
-        $data = $request->only(['contract_id', 'period_start', 'period_end', 'total_amount', 'due_date']);
+        $data = $request->only(['contract_id', 'type', 'period_start', 'period_end', 'total_amount', 'due_date']);
 
         try {
             $this->useCase->create($data);
@@ -157,22 +157,29 @@ class InvoiceController extends AbstractController
     }
 
     /**
-     * Build contract options for the dropdown: id => "contract_no"
-     * Only active contracts are listed.
+     * Build contract options for the dropdown: id => "contract_no (status)"
+     * Active and booking contracts are listed.
      *
      * @return array<int, string>
      */
     private function getContractOptions(): array
     {
         $rows = $this->contractRepo->all([
-            'where'   => ['status' => 'active'],
             'orderby' => 'contract_no',
             'order'   => 'ASC',
         ]);
 
         $options = [];
         foreach ($rows as $row) {
-            $options[(int) $row['id']] = (string) $row['contract_no'];
+            $status = (string) ($row['status'] ?? '');
+            if (!in_array($status, ['active', 'booking'], true)) {
+                continue;
+            }
+            $label = (string) $row['contract_no'];
+            if ($status === 'booking') {
+                $label .= ' (' . __('Booking', 'cosiana-rental') . ')';
+            }
+            $options[(int) $row['id']] = $label;
         }
 
         return $options;
@@ -246,6 +253,34 @@ class InvoiceController extends AbstractController
             'deposit_applied' => $depositApplied,
             'remaining'      => max(0, $remaining),
             'status'         => (string) ($invoice['status'] ?? ''),
+        ]);
+    }
+
+    /**
+     * AJAX: Get contract info for invoice form auto-fill.
+     */
+    public function ajaxContractInfo(): void
+    {
+        check_ajax_referer('cosiana_invoice_form', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $contractId = (int) ($_GET['contract_id'] ?? 0);
+        $contract = $this->contractRepo->find($contractId);
+
+        if ($contract === null) {
+            wp_send_json_error(['message' => __('Contract not found.', 'cosiana-rental')], 404);
+        }
+
+        wp_send_json_success([
+            'contract_no'  => (string) ($contract['contract_no'] ?? ''),
+            'rent_amount'  => (int) ($contract['rent_amount'] ?? 0),
+            'start_date'   => (string) ($contract['start_date'] ?? ''),
+            'end_date'     => (string) ($contract['end_date'] ?? ''),
+            'deposit_amount' => (int) ($contract['deposit_amount'] ?? 0),
+            'status'       => (string) ($contract['status'] ?? ''),
         ]);
     }
 

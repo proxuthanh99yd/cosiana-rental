@@ -197,6 +197,12 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxInvoiceInfo();
         });
 
+        add_action('wp_ajax_cosiana_contract_info', function (): void {
+            /** @var InvoiceController $controller */
+            $controller = $this->container->make(InvoiceController::class);
+            $controller->ajaxContractInfo();
+        });
+
         // Enqueue admin assets — CSS loads on all admin pages (menu separators need it),
         // JS only on plugin pages.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
@@ -236,6 +242,7 @@ class AppServiceProvider extends ServiceProvider
                 'ajaxUrl'          => admin_url('admin-ajax.php'),
                 'calendarNonce'    => wp_create_nonce('cosiana_calendar_nonce'),
                 'quickPayNonce'    => wp_create_nonce('cosiana_quick_pay'),
+                'invoiceFormNonce' => wp_create_nonce('cosiana_invoice_form'),
                 'noResults'        => __('No results found.', 'cosiana-rental'),
                 'searching'        => __('Searching...', 'cosiana-rental'),
                 'selectTenant'     => __('Search tenant by name or phone...', 'cosiana-rental'),
