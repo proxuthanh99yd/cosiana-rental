@@ -155,7 +155,7 @@ class ContractController extends AbstractController
             }
         }
 
-        $balance = $this->ledgerService->getBalance('contract', $id);
+        $balance = $totalInvoiced - $totalPaid - $totalDepositApplied;
         $recentInvoices = array_slice($invoices, 0, 5);
 
         // Enriched transfers with unit codes.

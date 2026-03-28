@@ -146,10 +146,7 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                 ?>
             </table>
 
-            <?php
-            $entityLabel = __('Contract', 'cosiana-rental');
-            submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel)));
-            ?>
+            <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
         </form>
     </div>
 
@@ -244,11 +241,11 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                             <span class="cosiana-kpi-title"><?php esc_html_e('Deposit Applied', 'cosiana-rental'); ?></span>
                         </div>
                     </div>
-                    <div class="cosiana-kpi-card <?php echo $balance < 0 ? 'cosiana-kpi--red' : 'cosiana-kpi--orange'; ?>">
+                    <div class="cosiana-kpi-card <?php echo $balance > 0 ? 'cosiana-kpi--red' : 'cosiana-kpi--orange'; ?>">
                         <div class="cosiana-kpi-content">
                             <span class="cosiana-kpi-value"><?php echo esc_html(number_format(abs($balance))); ?><small> VND</small></span>
                             <span class="cosiana-kpi-title">
-                                <?php echo $balance < 0
+                                <?php echo $balance > 0
                                     ? esc_html__('Outstanding', 'cosiana-rental')
                                     : esc_html__('Credit Balance', 'cosiana-rental'); ?>
                             </span>
