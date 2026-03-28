@@ -2603,3 +2603,156 @@
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Contract Form — Card Layout
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Contract Header ── */
+.cosiana-contract-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cosiana-contract-header h1 {
+    margin: 0;
+}
+
+.cosiana-contract-no {
+    color: #787c82;
+    font-size: 13px;
+}
+
+/* ── Two-column Grid (form left, sidebar right) ── */
+.cosiana-contract-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .cosiana-contract-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Sidebar financial summary: 2-col instead of 3-col */
+.cosiana-contract-sidebar .cosiana-financial-summary {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* ── Card Form Fields ── */
+.cosiana-form-group {
+    margin-bottom: 16px;
+}
+
+.cosiana-form-group:last-child {
+    margin-bottom: 0;
+}
+
+.cosiana-form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 4px;
+}
+
+.cosiana-form-label .required {
+    color: #d63638;
+}
+
+.cosiana-form-static {
+    font-size: 14px;
+    color: #50575e;
+    padding: 6px 0;
+}
+
+.cosiana-form-static strong {
+    color: #1d2327;
+}
+
+.cosiana-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .cosiana-form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cosiana-form-error {
+    color: #d63638;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.cosiana-form-group input[type="text"],
+.cosiana-form-group input[type="number"],
+.cosiana-form-group input[type="date"],
+.cosiana-form-group input[type="email"],
+.cosiana-form-group select,
+.cosiana-form-group textarea {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* ── Locked State for Card Forms ── */
+.cosiana-form-locked .cosiana-form-group input,
+.cosiana-form-locked .cosiana-form-group select,
+.cosiana-form-locked .cosiana-form-group textarea {
+    pointer-events: none;
+    opacity: 0.6;
+    background-color: #f0f0f1;
+}
+
+.cosiana-form-locked .cosiana-form-submit {
+    display: none;
+}
+
+/* ── Duration Badge ── */
+.cosiana-duration-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e7f1fa;
+    color: #2271b1;
+}
+
+/* ── Actions Grid ── */
+.cosiana-actions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cosiana-action-btn--danger {
+    color: #d63638;
+    border-color: #d63638;
+}
+
+.cosiana-action-btn--danger:hover {
+    background: #fce8e8;
+    border-color: #d63638;
+    color: #8a1116;
+}
+
+.cosiana-action-btn--danger .dashicons {
+    color: #d63638;
+}
+
+.cosiana-actions-desc {
+    width: 100%;
+    font-size: 12px;
+    color: #787c82;
+    margin-top: -4px;
+}
