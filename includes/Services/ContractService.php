@@ -74,6 +74,7 @@ class ContractService
             'end_date'       => $validated['end_date'],
             'rent_amount'    => (int) $validated['rent_amount'],
             'deposit_amount' => (int) $validated['deposit_amount'],
+            'notes'          => isset($data['notes']) && $data['notes'] !== '' ? (string) $data['notes'] : null,
             'status'         => 'booking',
             'created_by'     => get_current_user_id() ?: null,
             'created_at'     => wp_date('Y-m-d H:i:s'),
@@ -148,6 +149,7 @@ class ContractService
             'rent_amount'    => (int) $validated['rent_amount'],
             'deposit_amount' => (int) $validated['deposit_amount'],
             'end_date'       => $validated['end_date'],
+            'notes'          => isset($data['notes']) ? (string) $data['notes'] : null,
             'updated_at'     => wp_date('Y-m-d H:i:s'),
         ];
 

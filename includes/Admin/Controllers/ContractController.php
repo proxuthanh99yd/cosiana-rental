@@ -195,7 +195,7 @@ class ContractController extends AbstractController
     protected function store(Request $request): void
     {
         $request->requireNonce($this->getNonceAction());
-        $data = $request->only(['unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_amount', 'deposit_amount']);
+        $data = $request->only(['unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_amount', 'deposit_amount', 'notes']);
 
         try {
             $id = $this->useCase->create($data);
@@ -233,7 +233,7 @@ class ContractController extends AbstractController
     {
         $id = (int) $request->input('id', '0');
         $request->requireNonce($this->getNonceAction());
-        $data = $request->only(['rent_amount', 'deposit_amount', 'end_date']);
+        $data = $request->only(['rent_amount', 'deposit_amount', 'end_date', 'notes']);
 
         try {
             $this->useCase->update($id, $data);
