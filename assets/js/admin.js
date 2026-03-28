@@ -117,6 +117,7 @@
         initBookingCalendar();
         initQuickPay();
         initRefund();
+        initContractDuration();
     });
 
     /**
@@ -1632,6 +1633,60 @@
 
         amountInput.focus();
         amountInput.select();
+    }
+
+    // ── Contract Duration Calculator ────────────────────────
+
+    function initContractDuration() {
+        var badge = document.getElementById('cosiana-contract-duration');
+        if (!badge) return;
+
+        var startInput = document.getElementById('start_date');
+        var endInput = document.getElementById('end_date');
+        if (!endInput) return;
+
+        function getStartDate() {
+            if (startInput) return startInput.value;
+            return badge.dataset.startDate || '';
+        }
+
+        function calculateDuration() {
+            var startStr = getStartDate();
+            var endStr = endInput.value;
+            if (!startStr || !endStr) {
+                badge.textContent = '---';
+                return;
+            }
+
+            var start = new Date(startStr);
+            var end = new Date(endStr);
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+                badge.textContent = '---';
+                return;
+            }
+
+            var months = 0;
+            var cursor = new Date(start);
+            while (true) {
+                var next = new Date(cursor);
+                next.setMonth(next.getMonth() + 1);
+                if (next > end) break;
+                months++;
+                cursor = next;
+            }
+
+            var diffTime = end.getTime() - cursor.getTime();
+            var days = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+            var parts = [];
+            if (months > 0) parts.push(months + ' tháng');
+            if (days > 0) parts.push(days + ' ngày');
+            badge.textContent = parts.length > 0 ? parts.join(' ') : '---';
+        }
+
+        if (startInput) startInput.addEventListener('change', calculateDuration);
+        endInput.addEventListener('change', calculateDuration);
+        calculateDuration();
     }
 
 })();
