@@ -257,6 +257,7 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(AuditLogService::class),
                 $c->make(ContractService::class),
                 $c->make(TransferService::class),
+                $c->make(InvoiceService::class),
                 $c->make(UnitRepository::class),
                 $c->make(ContractPolicy::class),
                 $c->make(UnitAvailabilityPolicy::class),

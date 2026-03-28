@@ -9,9 +9,13 @@ use Cosiana\Core\Exceptions\BusinessException;
 use Cosiana\Core\Http\Request;
 use Cosiana\Core\Validation\ValidationException;
 use Cosiana\Repositories\ContractRepository;
+use Cosiana\Repositories\InvoiceRepository;
+use Cosiana\Repositories\RoomTypeRepository;
 use Cosiana\Repositories\TenantRepository;
+use Cosiana\Repositories\TransferRepository;
 use Cosiana\Repositories\UnitRepository;
 use Cosiana\Services\ContractService;
+use Cosiana\Services\LedgerService;
 use Cosiana\UseCases\ContractLifecycleManager;
 
 class ContractController extends AbstractController
@@ -21,7 +25,11 @@ class ContractController extends AbstractController
         private readonly ContractLifecycleManager $useCase,
         private readonly ContractRepository $repository,
         private readonly UnitRepository $unitRepo,
-        private readonly TenantRepository $tenantRepo
+        private readonly TenantRepository $tenantRepo,
+        private readonly TransferRepository $transferRepo,
+        private readonly RoomTypeRepository $roomTypeRepo,
+        private readonly InvoiceRepository $invoiceRepo,
+        private readonly LedgerService $ledgerService,
     ) {
     }
 
@@ -48,11 +56,12 @@ class ContractController extends AbstractController
         $action = (string) $request->get('action', 'list');
 
         match ($action) {
-            'new'       => $this->create($request),
-            'edit'      => $this->edit($request),
-            'delete'    => $this->handleDelete($request),
-            'terminate' => $this->handleTerminate($request),
-            default     => $this->listItems($request),
+            'new'         => $this->create($request),
+            'edit'        => $this->edit($request),
+            'delete'      => $this->handleDelete($request),
+            'terminate'   => $this->handleTerminate($request),
+            'change-unit' => $this->changeUnit($request),
+            default       => $this->listItems($request),
         };
     }
 
@@ -77,9 +86,25 @@ class ContractController extends AbstractController
             return;
         }
 
+        $item = null;
+        $renewFromId = (int) $request->get('renew_from', '0');
+        if ($renewFromId > 0) {
+            $oldContract = $this->repository->find($renewFromId);
+            if ($oldContract !== null) {
+                $item = [
+                    'unit_id'        => $oldContract['unit_id'],
+                    'tenant_id'      => $oldContract['tenant_id'],
+                    'start_date'     => wp_date('Y-m-d'),
+                    'end_date'       => '',
+                    'rent_amount'    => $oldContract['rent_amount'],
+                    'deposit_amount' => $oldContract['deposit_amount'],
+                ];
+            }
+        }
+
         $this->render('admin/contracts/form', [
             'pageTitle'   => __('Add New Contract', 'cosiana-rental'),
-            'item'        => null,
+            'item'        => $item,
             'isEdit'      => false,
             'errors'      => [],
             'formAction'  => admin_url('admin.php?page=' . $this->getSlug() . '&action=new'),
@@ -108,16 +133,54 @@ class ContractController extends AbstractController
         $item['unit_code']   = $unit['code'] ?? '';
         $item['tenant_name'] = $tenant['name'] ?? '';
 
+        // Financial data.
+        $invoices = $this->invoiceRepo->findByContractId($id);
+
+        $totalInvoiced = 0;
+        $totalPaid = 0;
+        $totalDepositApplied = 0;
+        $invoiceCounts = ['pending' => 0, 'paid' => 0, 'overdue' => 0, 'partial' => 0];
+        foreach ($invoices as $inv) {
+            $totalInvoiced += (int) ($inv['total_amount'] ?? 0);
+            $totalPaid += (int) ($inv['paid_amount'] ?? 0);
+            $totalDepositApplied += (int) ($inv['deposit_applied_amount'] ?? 0);
+            $invStatus = (string) ($inv['status'] ?? 'pending');
+            if (isset($invoiceCounts[$invStatus])) {
+                $invoiceCounts[$invStatus]++;
+            }
+        }
+
+        $balance = $this->ledgerService->getBalance('contract', $id);
+        $recentInvoices = array_slice($invoices, 0, 5);
+
+        // Enriched transfers with unit codes.
+        $transfers = $this->transferRepo->findByContractId($id);
+        foreach ($transfers as &$transfer) {
+            $fromUnit = $this->unitRepo->find((int) ($transfer['from_unit_id'] ?? 0));
+            $toUnit = $this->unitRepo->find((int) ($transfer['to_unit_id'] ?? 0));
+            $transfer['from_unit_code'] = $fromUnit['code'] ?? '#' . $transfer['from_unit_id'];
+            $transfer['to_unit_code'] = $toUnit['code'] ?? '#' . $transfer['to_unit_id'];
+        }
+        unset($transfer);
+
         $this->render('admin/contracts/form', [
-            'pageTitle'   => __('Edit Contract', 'cosiana-rental'),
-            'item'        => $item,
-            'isEdit'      => true,
-            'errors'      => [],
-            'formAction'  => admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $id),
-            'nonceAction' => $this->getNonceAction(),
-            'label'       => $this->getEntityLabel(),
-            'units'       => $this->getUnitOptions(),
-            'tenants'     => $this->getTenantOptions(),
+            'pageTitle'     => __('Edit Contract', 'cosiana-rental'),
+            'item'          => $item,
+            'isEdit'        => true,
+            'errors'        => [],
+            'formAction'    => admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $id),
+            'nonceAction'   => $this->getNonceAction(),
+            'label'         => $this->getEntityLabel(),
+            'units'         => $this->getUnitOptions(),
+            'tenants'       => $this->getTenantOptions(),
+            'transfers'     => $transfers,
+            'slug'          => $this->getSlug(),
+            'invoices'             => $recentInvoices,
+            'totalInvoiced'        => $totalInvoiced,
+            'totalPaid'            => $totalPaid,
+            'totalDepositApplied'  => $totalDepositApplied,
+            'balance'              => $balance,
+            'invoiceCounts'        => $invoiceCounts,
         ]);
     }
 
@@ -127,9 +190,9 @@ class ContractController extends AbstractController
         $data = $request->only(['unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_amount', 'deposit_amount']);
 
         try {
-            $this->useCase->create($data);
-            $this->addNotice('success', __('Contract created successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $id = $this->useCase->create($data);
+            $this->addNotice('success', __('Contract created successfully. Deposit invoice has been generated.', 'cosiana-rental'));
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $this->render('admin/contracts/form', [
                 'pageTitle'   => __('Add New Contract', 'cosiana-rental'),
@@ -167,7 +230,7 @@ class ContractController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Contract updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
             $unit   = $this->unitRepo->find((int) $item['unit_id']);
@@ -176,16 +239,49 @@ class ContractController extends AbstractController
             $item['tenant_name'] = $tenant['name'] ?? '';
             $item = array_merge($item, $data);
 
+            // Financial data for re-render.
+            $invoices = $this->invoiceRepo->findByContractId($id);
+            $totalInvoiced = 0;
+            $totalPaid = 0;
+            $totalDepositApplied = 0;
+            $invoiceCounts = ['pending' => 0, 'paid' => 0, 'overdue' => 0, 'partial' => 0];
+            foreach ($invoices as $inv) {
+                $totalInvoiced += (int) ($inv['total_amount'] ?? 0);
+                $totalPaid += (int) ($inv['paid_amount'] ?? 0);
+                $totalDepositApplied += (int) ($inv['deposit_applied_amount'] ?? 0);
+                $invStatus = (string) ($inv['status'] ?? 'pending');
+                if (isset($invoiceCounts[$invStatus])) {
+                    $invoiceCounts[$invStatus]++;
+                }
+            }
+
+            $transfers = $this->transferRepo->findByContractId($id);
+            foreach ($transfers as &$transfer) {
+                $fromUnit = $this->unitRepo->find((int) ($transfer['from_unit_id'] ?? 0));
+                $toUnit = $this->unitRepo->find((int) ($transfer['to_unit_id'] ?? 0));
+                $transfer['from_unit_code'] = $fromUnit['code'] ?? '#' . $transfer['from_unit_id'];
+                $transfer['to_unit_code'] = $toUnit['code'] ?? '#' . $transfer['to_unit_id'];
+            }
+            unset($transfer);
+
             $this->render('admin/contracts/form', [
-                'pageTitle'   => __('Edit Contract', 'cosiana-rental'),
-                'item'        => $item,
-                'isEdit'      => true,
-                'errors'      => $this->flattenErrors($e->getErrors()),
-                'formAction'  => admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $id),
-                'nonceAction' => $this->getNonceAction(),
-                'label'       => $this->getEntityLabel(),
-                'units'       => $this->getUnitOptions(),
-                'tenants'     => $this->getTenantOptions(),
+                'pageTitle'     => __('Edit Contract', 'cosiana-rental'),
+                'item'          => $item,
+                'isEdit'        => true,
+                'errors'        => $this->flattenErrors($e->getErrors()),
+                'formAction'    => admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $id),
+                'nonceAction'   => $this->getNonceAction(),
+                'label'         => $this->getEntityLabel(),
+                'units'         => $this->getUnitOptions(),
+                'tenants'       => $this->getTenantOptions(),
+                'transfers'     => $transfers,
+                'slug'          => $this->getSlug(),
+                'invoices'             => array_slice($invoices, 0, 5),
+                'totalInvoiced'        => $totalInvoiced,
+                'totalPaid'            => $totalPaid,
+                'totalDepositApplied'  => $totalDepositApplied,
+                'balance'              => $this->ledgerService->getBalance('contract', $id),
+                'invoiceCounts'        => $invoiceCounts,
             ]);
         }
     }
@@ -209,6 +305,70 @@ class ContractController extends AbstractController
         $this->redirectToList();
     }
 
+    /**
+     * Change unit on an active contract (transfer / upgrade / downgrade).
+     */
+    private function changeUnit(Request $request): void
+    {
+        $contractId = (int) $request->get('id', '0');
+        $contract = $this->repository->findOrFail($contractId);
+
+        if ($request->isPost()) {
+            $this->handleChangeUnit($request, $contractId);
+            return;
+        }
+
+        // Resolve display names.
+        $unit   = $this->unitRepo->find((int) $contract['unit_id']);
+        $tenant = $this->tenantRepo->find((int) $contract['tenant_id']);
+
+        $contract['unit_code']   = $unit['code'] ?? '';
+        $contract['tenant_name'] = $tenant['name'] ?? '';
+
+        $this->render('admin/contracts/change-unit', [
+            'pageTitle'      => __('Change Unit', 'cosiana-rental'),
+            'item'           => $contract,
+            'errors'         => [],
+            'formAction'     => admin_url('admin.php?page=' . $this->getSlug() . '&action=change-unit&id=' . $contractId),
+            'nonceAction'    => $this->getNonceAction(),
+            'availableUnits' => $this->getAvailableUnitOptions((int) $contract['unit_id']),
+        ]);
+    }
+
+    /**
+     * Process POST for change-unit action.
+     */
+    private function handleChangeUnit(Request $request, int $contractId): void
+    {
+        $request->requireNonce($this->getNonceAction());
+        $data = $request->only(['to_unit_id', 'new_rent', 'effective_date']);
+
+        try {
+            $this->useCase->changeUnit($contractId, $data);
+            $this->addNotice('success', __('Unit changed successfully.', 'cosiana-rental'));
+            $this->redirect(admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $contractId));
+        } catch (ValidationException $e) {
+            $contract = $this->repository->findOrFail($contractId);
+            $unit     = $this->unitRepo->find((int) $contract['unit_id']);
+            $tenant   = $this->tenantRepo->find((int) $contract['tenant_id']);
+
+            $contract['unit_code']   = $unit['code'] ?? '';
+            $contract['tenant_name'] = $tenant['name'] ?? '';
+
+            $this->render('admin/contracts/change-unit', [
+                'pageTitle'      => __('Change Unit', 'cosiana-rental'),
+                'item'           => $contract,
+                'errors'         => $this->flattenErrors($e->getErrors()),
+                'formAction'     => admin_url('admin.php?page=' . $this->getSlug() . '&action=change-unit&id=' . $contractId),
+                'nonceAction'    => $this->getNonceAction(),
+                'availableUnits' => $this->getAvailableUnitOptions((int) $contract['unit_id']),
+            ]);
+        } catch (BusinessException $e) {
+            $this->addNotice('error', $e->getMessage());
+            $this->redirect(admin_url('admin.php?page=' . $this->getSlug() . '&action=change-unit&id=' . $contractId));
+        }
+    }
+
     protected function performDelete(int $id): void
     {
         try {
@@ -222,25 +382,14 @@ class ContractController extends AbstractController
     /**
      * Build unit options for the dropdown: id => "code"
      *
-     * Only show units with status available or reserved.
-     *
      * @return array<int, string>
      */
     private function getUnitOptions(): array
     {
-        $available = $this->unitRepo->all([
-            'where'   => ['status' => 'available'],
+        $rows = $this->unitRepo->all([
             'orderby' => 'code',
             'order'   => 'ASC',
         ]);
-
-        $reserved = $this->unitRepo->all([
-            'where'   => ['status' => 'reserved'],
-            'orderby' => 'code',
-            'order'   => 'ASC',
-        ]);
-
-        $rows = array_merge($available, $reserved);
 
         $options = [];
         foreach ($rows as $row) {
@@ -265,6 +414,37 @@ class ContractController extends AbstractController
         $options = [];
         foreach ($rows as $row) {
             $options[(int) $row['id']] = (string) $row['name'];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Build unit options for available units (excluding a specific unit).
+     *
+     * Each entry: id => "code — RoomType (base_price VND)"
+     *
+     * @return array<int, string>
+     */
+    private function getAvailableUnitOptions(int $excludeUnitId): array
+    {
+        $rows = $this->unitRepo->all([
+            'orderby' => 'code',
+            'order'   => 'ASC',
+        ]);
+
+        $options = [];
+        foreach ($rows as $row) {
+            $unitId = (int) $row['id'];
+            if ($unitId === $excludeUnitId) {
+                continue;
+            }
+
+            $roomType = $this->roomTypeRepo->find((int) $row['room_type_id']);
+            $typeName  = $roomType['name'] ?? '';
+            $basePrice = isset($roomType['base_price']) ? number_format((int) $roomType['base_price']) : '0';
+
+            $options[$unitId] = sprintf('%s — %s (%s VND)', $row['code'], $typeName, $basePrice);
         }
 
         return $options;

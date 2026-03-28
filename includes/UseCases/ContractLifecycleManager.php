@@ -10,7 +10,10 @@ use Cosiana\Domain\Policies\UnitAvailabilityPolicy;
 use Cosiana\Events\ContractCreated;
 use Cosiana\Events\ContractExpired;
 use Cosiana\Events\ContractTerminated;
+use Cosiana\Events\ContractUnitChanged;
 use Cosiana\Services\ContractService;
+use Cosiana\Services\InvoiceService;
+use Cosiana\Services\TransferService;
 use Cosiana\Repositories\UnitRepository;
 
 class ContractLifecycleManager extends UseCase
@@ -19,6 +22,8 @@ class ContractLifecycleManager extends UseCase
         \Cosiana\Core\Database\TransactionManager $tx,
         \Cosiana\Services\AuditLogService $audit,
         private readonly ContractService $service,
+        private readonly TransferService $transferService,
+        private readonly InvoiceService $invoiceService,
         private readonly UnitRepository $unitRepo,
         private readonly ContractPolicy $policy,
         private readonly UnitAvailabilityPolicy $availabilityPolicy,
@@ -28,7 +33,7 @@ class ContractLifecycleManager extends UseCase
     }
 
     /**
-     * Create a new contract and mark the unit as occupied.
+     * Create a new contract and auto-generate a deposit invoice.
      *
      * @param array<string, mixed> $data
      * @return int The new contract ID.
@@ -39,6 +44,12 @@ class ContractLifecycleManager extends UseCase
             $id = $this->service->create($data);
 
             $contract = $this->service->findOrFail($id);
+
+            // Auto-generate deposit invoice if deposit_amount > 0
+            $depositAmount = (int) ($contract['deposit_amount'] ?? 0);
+            if ($depositAmount > 0) {
+                $this->invoiceService->createDepositInvoice($id, $depositAmount);
+            }
 
             $this->auditWrite('created', 'contract', $id, null, $data);
 
@@ -66,6 +77,47 @@ class ContractLifecycleManager extends UseCase
             $this->service->update($id, $data);
 
             $this->auditWrite('updated', 'contract', $id, null, $data);
+        });
+    }
+
+    /**
+     * Transfer/Upgrade/Downgrade: change the unit on an active contract.
+     *
+     * Delegates to TransferService which handles:
+     *  - Validation (active contract, unit availability, no back-date)
+     *  - Insert transfer record
+     *  - Update contract unit_id + rent_amount
+     *  - Auto-create adjustment invoice (prorate)
+     *  - Ledger entry
+     *
+     * @param int $contractId
+     * @param array<string, mixed> $data  Keys: to_unit_id, new_rent, effective_date
+     * @return int The new transfer ID.
+     */
+    public function changeUnit(int $contractId, array $data): int
+    {
+        return $this->transactional(function () use ($contractId, $data): int {
+            $contract = $this->service->findOrFail($contractId);
+
+            $this->policy->assertCanTerminate($contract);
+
+            $data['contract_id'] = $contractId;
+            $data['from_unit_id'] = (int) $contract['unit_id'];
+
+            $transferId = $this->transferService->create($data);
+
+            $this->auditWrite('unit_changed', 'contract', $contractId, null, $data);
+
+            $this->events->dispatchAfterCommit(
+                new ContractUnitChanged(
+                    $contractId,
+                    (int) $contract['unit_id'],
+                    (int) $data['to_unit_id'],
+                    (int) ($data['new_rent'] ?? 0) - (int) $contract['rent_amount'],
+                ),
+            );
+
+            return $transferId;
         });
     }
 
