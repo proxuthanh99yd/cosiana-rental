@@ -110,14 +110,8 @@ class ContractService
      */
     public function increaseRefundable(int $id, int $amount): void
     {
-        $contract = $this->repository->findOrFail($id);
-
-        $current = (int) ($contract['refundable_amount'] ?? 0);
-
-        $this->repository->update($id, [
-            'refundable_amount' => $current + $amount,
-            'updated_at'        => wp_date('Y-m-d H:i:s'),
-        ]);
+        $this->repository->findOrFail($id);
+        $this->repository->atomicIncreaseRefundable($id, $amount);
     }
 
     /**
@@ -125,15 +119,8 @@ class ContractService
      */
     public function decreaseRefundable(int $id, int $amount): void
     {
-        $contract = $this->repository->findOrFail($id);
-
-        $current = (int) ($contract['refundable_amount'] ?? 0);
-        $newAmount = max(0, $current - $amount);
-
-        $this->repository->update($id, [
-            'refundable_amount' => $newAmount,
-            'updated_at'        => wp_date('Y-m-d H:i:s'),
-        ]);
+        $this->repository->findOrFail($id);
+        $this->repository->atomicDecreaseRefundable($id, $amount);
     }
 
     /**

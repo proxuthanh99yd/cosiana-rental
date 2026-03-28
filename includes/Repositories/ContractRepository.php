@@ -16,6 +16,36 @@ class ContractRepository extends AbstractRepository
     }
 
     /**
+     * Atomically increase refundable_amount.
+     */
+    public function atomicIncreaseRefundable(int $id, int $amount): bool
+    {
+        $result = $this->wpdb->query($this->wpdb->prepare(
+            "UPDATE {$this->table} SET refundable_amount = refundable_amount + %d, updated_at = %s WHERE id = %d AND deleted_at IS NULL",
+            $amount,
+            wp_date('Y-m-d H:i:s'),
+            $id,
+        ));
+
+        return $result !== false;
+    }
+
+    /**
+     * Atomically decrease refundable_amount (floor at 0).
+     */
+    public function atomicDecreaseRefundable(int $id, int $amount): bool
+    {
+        $result = $this->wpdb->query($this->wpdb->prepare(
+            "UPDATE {$this->table} SET refundable_amount = GREATEST(0, refundable_amount - %d), updated_at = %s WHERE id = %d AND deleted_at IS NULL",
+            $amount,
+            wp_date('Y-m-d H:i:s'),
+            $id,
+        ));
+
+        return $result !== false;
+    }
+
+    /**
      * Find a contract by its unique contract number.
      *
      * @return array<string, mixed>|null

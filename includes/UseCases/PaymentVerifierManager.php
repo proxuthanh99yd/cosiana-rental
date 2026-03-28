@@ -96,7 +96,23 @@ class PaymentVerifierManager extends UseCase
         $invoice = $this->invoiceRepo->findOrFail((int) $payment['invoice_id']);
 
         $invoiceType = (string) ($invoice['type'] ?? 'rent');
-        $isFullyPaid = (int) $invoice['paid_amount'] >= (int) $invoice['total_amount'];
+        $totalAmount = (int) $invoice['total_amount'];
+        $paidAmount = (int) $invoice['paid_amount'];
+        $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
+
+        // Capture overpayment as refundable credit (non-deposit invoices only;
+        // deposit excess is handled separately in handleDepositFullyPaid).
+        $overpayment = ($paidAmount + $depositApplied) - $totalAmount;
+        if ($overpayment > 0 && $invoiceType !== 'deposit') {
+            $contractId = (int) $invoice['contract_id'];
+            $this->contractService->increaseRefundable($contractId, $overpayment);
+            $this->auditWrite('overpayment_to_credit', 'contract', $contractId, null, [
+                'invoice_id'  => (int) $invoice['id'],
+                'overpayment' => $overpayment,
+            ]);
+        }
+
+        $isFullyPaid = ($paidAmount + $depositApplied) >= $totalAmount;
 
         // Step 5: Deposit-specific activation flow
         if ($invoiceType === 'deposit' && $isFullyPaid) {
@@ -172,6 +188,43 @@ class PaymentVerifierManager extends UseCase
         // 5d. Track excess as refundable
         if ($remainingDeposit > 0) {
             $this->contractService->increaseRefundable($contractId, $remainingDeposit);
+        }
+
+        // 5d-bis. Auto-apply refundable credit to rent invoices (forward order).
+        // Re-read contract to get the current refundable_amount after deposit excess tracking.
+        $contract = $this->contractService->findOrFail($contractId);
+        $remainingCredit = (int) ($contract['refundable_amount'] ?? 0);
+
+        if ($remainingCredit > 0) {
+            $totalCreditApplied = 0;
+
+            foreach ($rentInvoices as $rentInvoice) {
+                if ($remainingCredit <= 0) {
+                    break;
+                }
+
+                // Re-read to get deposit_applied_amount set in step 5c
+                $inv = $this->invoiceRepo->findOrFail((int) $rentInvoice['id']);
+                $gap = (int) $inv['total_amount'] - (int) ($inv['deposit_applied_amount'] ?? 0);
+
+                if ($gap <= 0) {
+                    continue;
+                }
+
+                $apply = min($remainingCredit, $gap);
+                $this->invoiceRepo->increaseDepositApplied((int) $inv['id'], $apply);
+
+                if ($apply >= $gap) {
+                    $this->invoiceRepo->updateStatus((int) $inv['id'], 'paid');
+                }
+
+                $remainingCredit -= $apply;
+                $totalCreditApplied += $apply;
+            }
+
+            if ($totalCreditApplied > 0) {
+                $this->contractService->decreaseRefundable($contractId, $totalCreditApplied);
+            }
         }
 
         // 5e. Dispatch ContractActivated event (AFTER COMMIT)
