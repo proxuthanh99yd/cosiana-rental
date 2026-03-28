@@ -128,5 +128,52 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
         <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 
+    <?php if (!$isEdit): ?>
+    <script>
+    (function() {
+        var invoiceSelect = document.getElementById('invoice_id');
+        var amountInput = document.getElementById('amount');
+        if (!invoiceSelect || !amountInput) return;
+
+        var infoBox = document.createElement('div');
+        infoBox.id = 'cosiana-payment-invoice-info';
+        infoBox.style.display = 'none';
+        invoiceSelect.parentNode.appendChild(infoBox);
+
+        invoiceSelect.addEventListener('change', function() {
+            var invoiceId = invoiceSelect.value;
+            if (!invoiceId) {
+                infoBox.style.display = 'none';
+                return;
+            }
+
+            var l10n = (typeof cosianaL10n !== 'undefined') ? cosianaL10n : {};
+            var url = (l10n.ajaxUrl || '') + '?action=cosiana_invoice_info&invoice_id=' + invoiceId + '&_nonce=' + encodeURIComponent(l10n.quickPayNonce || '');
+
+            fetch(url, { credentials: 'same-origin' })
+                .then(function(r) { return r.json(); })
+                .then(function(json) {
+                    if (!json.success) return;
+                    var d = json.data;
+                    var fmt = function(n) { return Number(n).toLocaleString('vi-VN') + ' VND'; };
+
+                    amountInput.value = d.remaining;
+                    amountInput.max = d.remaining;
+
+                    infoBox.innerHTML =
+                        '<p class="description" style="margin-top:8px;">' +
+                        '<strong>' + d.invoice_no + '</strong> — ' +
+                        '<?php echo esc_js(__('Total:', 'cosiana-rental')); ?> ' + fmt(d.total_amount) +
+                        ' | <?php echo esc_js(__('Paid:', 'cosiana-rental')); ?> ' + fmt(d.paid_amount) +
+                        (d.deposit_applied > 0 ? ' | <?php echo esc_js(__('Deposit:', 'cosiana-rental')); ?> ' + fmt(d.deposit_applied) : '') +
+                        ' | <strong><?php echo esc_js(__('Remaining:', 'cosiana-rental')); ?> ' + fmt(d.remaining) + '</strong>' +
+                        '</p>';
+                    infoBox.style.display = 'block';
+                });
+        });
+    })();
+    </script>
+    <?php endif; ?>
+
     <?php endif; ?>
 </div>
