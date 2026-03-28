@@ -113,6 +113,26 @@ class PaymentService
             );
         }
 
+        // Pre-verify overpayment guard: check BEFORE stamping verified.
+        $invoiceId = (int) $payment['invoice_id'];
+        $invoice = $this->invoiceRepo->findOrFail($invoiceId);
+        $totalAmount = (int) $invoice['total_amount'];
+        $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
+        $currentPaid = (int) ($this->repository->sumVerifiedByInvoiceId($invoiceId));
+        $projectedPaid = $currentPaid + (int) $payment['amount'];
+
+        if (($projectedPaid + $depositApplied) > $totalAmount) {
+            throw new BusinessException(
+                sprintf(
+                    'Payment would cause overpayment: paid %s + deposit %s > invoice total %s.',
+                    number_format($projectedPaid),
+                    number_format($depositApplied),
+                    number_format($totalAmount),
+                ),
+                'OVERPAYMENT',
+            );
+        }
+
         // Stamp the payment as verified.
         $this->repository->update($id, [
             'status'      => 'verified',
@@ -121,13 +141,7 @@ class PaymentService
         ]);
 
         // Recalculate invoice paid amount (includes this newly verified payment).
-        $invoiceId      = (int) $payment['invoice_id'];
-        $newPaidAmount  = $this->repository->sumVerifiedByInvoiceId($invoiceId);
-
-        // Fetch invoice to compare against total_amount.
-        $invoice = $this->invoiceRepo->findOrFail($invoiceId);
-        $totalAmount = (int) $invoice['total_amount'];
-        $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
+        $newPaidAmount = $this->repository->sumVerifiedByInvoiceId($invoiceId);
 
         $newInvoiceStatus = ($newPaidAmount + $depositApplied) >= $totalAmount ? 'paid' : 'partial';
 
