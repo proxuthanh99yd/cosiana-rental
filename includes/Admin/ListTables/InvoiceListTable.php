@@ -35,7 +35,7 @@ class InvoiceListTable extends AbstractListTable
             'deposit_applied_amount' => __('Deposit Applied', 'cosiana-rental'),
             'due_date'               => __('Due Date', 'cosiana-rental'),
             'status'                 => __('Status', 'cosiana-rental'),
-            'created_at'             => __('Created', 'cosiana-rental'),
+            'actions'                => __('Actions', 'cosiana-rental'),
         ];
     }
 
@@ -263,16 +263,34 @@ class InvoiceListTable extends AbstractListTable
     }
 
     /**
-     * Render the "created_at" column.
+     * Render the "actions" column with Quick Pay button.
      *
      * @param array<string, mixed> $item
      */
-    public function column_created_at(array $item): string
+    public function column_actions(array $item): string
     {
-        if (empty($item['created_at'])) {
+        $status = (string) ($item['status'] ?? '');
+
+        if (!in_array($status, ['pending', 'partial'], true)) {
             return '&mdash;';
         }
 
-        return esc_html(wp_date('Y-m-d H:i', strtotime($item['created_at'])));
+        $id = (int) $item['id'];
+        $invoiceNo = (string) ($item['invoice_no'] ?? '');
+        $totalAmount = (int) ($item['total_amount'] ?? 0);
+        $paidAmount = (int) ($item['paid_amount'] ?? 0);
+        $depositApplied = (int) ($item['deposit_applied_amount'] ?? 0);
+        $remaining = $totalAmount - $paidAmount - $depositApplied;
+
+        if ($remaining <= 0) {
+            return '&mdash;';
+        }
+
+        return sprintf(
+            '<a href="#" class="button button-small cosiana-quick-pay-link" data-invoice-id="%d" data-invoice-no="%s">%s</a>',
+            $id,
+            esc_attr($invoiceNo),
+            esc_html__('Quick Pay', 'cosiana-rental'),
+        );
     }
 }
