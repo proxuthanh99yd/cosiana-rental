@@ -53,6 +53,7 @@ use Cosiana\UseCases\BookingManager;
 use Cosiana\UseCases\InvoiceGenerator;
 use Cosiana\UseCases\LedgerManager;
 use Cosiana\UseCases\PaymentVerifierManager;
+use Cosiana\UseCases\QuickPayManager;
 use Cosiana\UseCases\PropertyManager;
 use Cosiana\UseCases\ReservationManager;
 use Cosiana\UseCases\RoomTypeManager;
@@ -277,6 +278,16 @@ class ModuleServiceProvider extends ServiceProvider
             );
         });
 
+        $this->container->singleton(QuickPayManager::class, function ($c) {
+            return new QuickPayManager(
+                $c->make(TransactionManager::class),
+                $c->make(AuditLogService::class),
+                $c->make(PaymentService::class),
+                $c->make(PaymentVerifierManager::class),
+                $c->make(InvoiceRepository::class),
+            );
+        });
+
         $this->container->singleton(InvoiceGenerator::class, function ($c) {
             return new InvoiceGenerator(
                 $c->make(TransactionManager::class),
@@ -380,7 +391,8 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(InvoiceService::class),
                 $c->make(InvoiceGenerator::class),
                 $c->make(InvoiceRepository::class),
-                $c->make(ContractRepository::class)
+                $c->make(ContractRepository::class),
+                $c->make(QuickPayManager::class),
             );
         });
 

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Cosiana\Admin\Controllers;
 
 use Cosiana\Admin\ListTables\InvoiceListTable;
+use Cosiana\Core\Exceptions\BusinessException;
 use Cosiana\Core\Http\Request;
 use Cosiana\Core\Validation\ValidationException;
 use Cosiana\Repositories\ContractRepository;
 use Cosiana\Repositories\InvoiceRepository;
 use Cosiana\Services\InvoiceService;
 use Cosiana\UseCases\InvoiceGenerator;
+use Cosiana\UseCases\QuickPayManager;
 
 class InvoiceController extends AbstractController
 {
@@ -18,7 +20,8 @@ class InvoiceController extends AbstractController
         private readonly InvoiceService $service,
         private readonly InvoiceGenerator $useCase,
         private readonly InvoiceRepository $repository,
-        private readonly ContractRepository $contractRepo
+        private readonly ContractRepository $contractRepo,
+        private readonly QuickPayManager $quickPayManager,
     ) {
     }
 
@@ -129,7 +132,7 @@ class InvoiceController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Invoice updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
             $contract = $this->contractRepo->find((int) $item['contract_id']);
@@ -173,6 +176,77 @@ class InvoiceController extends AbstractController
         }
 
         return $options;
+    }
+
+    /**
+     * AJAX: Quick Pay — create + verify payment in one step.
+     */
+    public function ajaxQuickPay(): void
+    {
+        check_ajax_referer('cosiana_quick_pay', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $invoiceId = (int) ($_POST['invoice_id'] ?? 0);
+        $amount = (int) ($_POST['amount'] ?? 0);
+        $method = sanitize_text_field($_POST['method'] ?? '');
+
+        try {
+            $result = $this->quickPayManager->handle([
+                'invoice_id' => $invoiceId,
+                'amount'     => $amount,
+                'method'     => $method,
+            ]);
+
+            wp_send_json_success([
+                'message'        => __('Payment recorded and verified.', 'cosiana-rental'),
+                'payment_id'     => $result['payment_id'],
+                'invoice_status' => $result['invoice_status'],
+            ]);
+        } catch (BusinessException $e) {
+            wp_send_json_error(['message' => $e->getMessage()], 422);
+        } catch (ValidationException $e) {
+            $errors = $e->getErrors();
+            $first = reset($errors);
+            wp_send_json_error(['message' => is_array($first) ? ($first[0] ?? '') : (string) $first], 422);
+        } catch (\Throwable $e) {
+            wp_send_json_error(['message' => __('An unexpected error occurred.', 'cosiana-rental')], 500);
+        }
+    }
+
+    /**
+     * AJAX: Get invoice info for Quick Pay modal.
+     */
+    public function ajaxInvoiceInfo(): void
+    {
+        check_ajax_referer('cosiana_quick_pay', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $invoiceId = (int) ($_GET['invoice_id'] ?? 0);
+        $invoice = $this->repository->find($invoiceId);
+
+        if ($invoice === null) {
+            wp_send_json_error(['message' => __('Invoice not found.', 'cosiana-rental')], 404);
+        }
+
+        $totalAmount = (int) $invoice['total_amount'];
+        $paidAmount = (int) ($invoice['paid_amount'] ?? 0);
+        $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
+        $remaining = $totalAmount - $paidAmount - $depositApplied;
+
+        wp_send_json_success([
+            'invoice_no'     => (string) $invoice['invoice_no'],
+            'total_amount'   => $totalAmount,
+            'paid_amount'    => $paidAmount,
+            'deposit_applied' => $depositApplied,
+            'remaining'      => max(0, $remaining),
+            'status'         => (string) ($invoice['status'] ?? ''),
+        ]);
     }
 
     /**

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Cosiana\Providers;
 
 use Cosiana\Admin\Controllers\AuditLogController;
-use Cosiana\Admin\Controllers\AvailabilityController;
+use Cosiana\Admin\Controllers\BookingCalendarController;
 use Cosiana\Admin\Controllers\ContractController;
+use Cosiana\Admin\Controllers\DashboardController;
+use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\LedgerController;
 use Cosiana\Admin\Controllers\PaymentController;
@@ -14,7 +16,7 @@ use Cosiana\Admin\Controllers\PropertyController;
 use Cosiana\Admin\Controllers\ReservationController;
 use Cosiana\Admin\Controllers\RoomTypeController;
 use Cosiana\Admin\Controllers\TenantController;
-use Cosiana\Admin\Controllers\TransferController;
+use Cosiana\Admin\Controllers\SeederController;
 use Cosiana\Admin\Controllers\UnitController;
 use Cosiana\Core\Http\Router;
 use Cosiana\Core\Logging\Logger;
@@ -54,14 +56,12 @@ class AppServiceProvider extends ServiceProvider
             $config['name'],
             $config['name'],
             $capability,
-            function () {
-                echo '<div class="wrap"><h1>' . esc_html__('Cosiana Rental ERP', 'cosiana-rental') . '</h1>';
-                echo '<p>' . esc_html__('Welcome to Cosiana Rental ERP.', 'cosiana-rental') . '</p></div>';
-            }
+            [DashboardController::class, 'index']
         );
 
         // Sub-pages
         $subPages = [
+            // ── Master Data ──
             [
                 'slug'       => 'cosiana-rental-properties',
                 'title'      => __('Properties', 'cosiana-rental'),
@@ -82,16 +82,18 @@ class AppServiceProvider extends ServiceProvider
                 'title'      => __('Tenants', 'cosiana-rental'),
                 'controller' => TenantController::class,
             ],
+            // ── Booking ──
             [
-                'slug'       => 'cosiana-rental-availability',
-                'title'      => __('Availability', 'cosiana-rental'),
-                'controller' => AvailabilityController::class,
+                'slug'       => 'cosiana-rental-booking',
+                'title'      => __('Booking Calendar', 'cosiana-rental'),
+                'controller' => BookingCalendarController::class,
             ],
             [
                 'slug'       => 'cosiana-rental-reservations',
                 'title'      => __('Reservations', 'cosiana-rental'),
                 'controller' => ReservationController::class,
             ],
+            // ── Contracts & Billing ──
             [
                 'slug'       => 'cosiana-rental-contracts',
                 'title'      => __('Contracts', 'cosiana-rental'),
@@ -107,11 +109,7 @@ class AppServiceProvider extends ServiceProvider
                 'title'      => __('Payments', 'cosiana-rental'),
                 'controller' => PaymentController::class,
             ],
-            [
-                'slug'       => 'cosiana-rental-transfers',
-                'title'      => __('Transfers', 'cosiana-rental'),
-                'controller' => TransferController::class,
-            ],
+            // ── System ──
             [
                 'slug'       => 'cosiana-rental-ledger',
                 'title'      => __('Ledger', 'cosiana-rental'),
@@ -135,6 +133,136 @@ class AppServiceProvider extends ServiceProvider
             );
         }
 
+        // Menu separators
+        $router->addSeparator($parentSlug, $parentSlug, __('Master Data', 'cosiana-rental'));
+        $router->addSeparator($parentSlug, 'cosiana-rental-tenants', __('Booking', 'cosiana-rental'));
+        $router->addSeparator($parentSlug, 'cosiana-rental-reservations', __('Contracts & Billing', 'cosiana-rental'));
+        $router->addSeparator($parentSlug, 'cosiana-rental-payments', __('System', 'cosiana-rental'));
+
+        // Dev-only: seed data page
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            $router->addSubPage(
+                $parentSlug,
+                'cosiana-rental-seed',
+                __('Seed Data', 'cosiana-rental'),
+                __('Seed Data', 'cosiana-rental'),
+                $capability,
+                [SeederController::class, 'index']
+            );
+        }
+
         $router->register();
+
+        // AJAX hooks for Booking Calendar
+        add_action('wp_ajax_cosiana_calendar_data', function (): void {
+            /** @var BookingCalendarController $controller */
+            $controller = $this->container->make(BookingCalendarController::class);
+            $controller->ajaxCalendarData();
+        });
+
+        add_action('wp_ajax_cosiana_search_tenants', function (): void {
+            /** @var BookingCalendarController $controller */
+            $controller = $this->container->make(BookingCalendarController::class);
+            $controller->ajaxSearchTenants();
+        });
+
+        add_action('wp_ajax_cosiana_unit_info', function (): void {
+            /** @var BookingCalendarController $controller */
+            $controller = $this->container->make(BookingCalendarController::class);
+            $controller->ajaxUnitInfo();
+        });
+
+        add_action('wp_ajax_cosiana_contract_detail', function (): void {
+            /** @var BookingCalendarController $controller */
+            $controller = $this->container->make(BookingCalendarController::class);
+            $controller->ajaxContractDetail();
+        });
+
+        add_action('wp_ajax_cosiana_create_tenant', function (): void {
+            /** @var BookingCalendarController $controller */
+            $controller = $this->container->make(BookingCalendarController::class);
+            $controller->ajaxCreateTenant();
+        });
+
+        // Quick Pay AJAX hooks
+        add_action('wp_ajax_cosiana_quick_pay', function (): void {
+            /** @var InvoiceController $controller */
+            $controller = $this->container->make(InvoiceController::class);
+            $controller->ajaxQuickPay();
+        });
+
+        add_action('wp_ajax_cosiana_invoice_info', function (): void {
+            /** @var InvoiceController $controller */
+            $controller = $this->container->make(InvoiceController::class);
+            $controller->ajaxInvoiceInfo();
+        });
+
+        // Enqueue admin assets — CSS loads on all admin pages (menu separators need it),
+        // JS only on plugin pages.
+        add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
+            wp_enqueue_style(
+                'cosiana-rental-admin',
+                COSIANA_RENTAL_URL . 'assets/css/admin.css',
+                [],
+                COSIANA_RENTAL_VERSION
+            );
+
+            $screen = get_current_screen();
+            if ($screen === null) {
+                return;
+            }
+
+            if ($screen->id !== 'toplevel_page_' . $parentSlug
+                && strpos($screen->id, '_page_' . $parentSlug) === false
+            ) {
+                return;
+            }
+
+            wp_enqueue_script(
+                'cosiana-rental-admin',
+                COSIANA_RENTAL_URL . 'assets/js/admin.js',
+                [],
+                COSIANA_RENTAL_VERSION,
+                true
+            );
+
+            wp_localize_script('cosiana-rental-admin', 'cosianaL10n', [
+                'confirmDelete'    => __('Are you sure you want to delete this item? This action cannot be undone.', 'cosiana-rental'),
+                'confirmTerminate' => __('Are you sure you want to terminate this contract?', 'cosiana-rental'),
+                'selectUnit'       => __('Please select a unit.', 'cosiana-rental'),
+                'enterRent'        => __('Please enter a valid rent amount.', 'cosiana-rental'),
+                'enterDate'        => __('Please enter an effective date.', 'cosiana-rental'),
+                'futureDate'       => __('Effective date must be today or later.', 'cosiana-rental'),
+                'ajaxUrl'          => admin_url('admin-ajax.php'),
+                'calendarNonce'    => wp_create_nonce('cosiana_calendar_nonce'),
+                'quickPayNonce'    => wp_create_nonce('cosiana_quick_pay'),
+                'noResults'        => __('No results found.', 'cosiana-rental'),
+                'searching'        => __('Searching...', 'cosiana-rental'),
+                'selectTenant'     => __('Search tenant by name or phone...', 'cosiana-rental'),
+                'invoicePreview'   => __('Invoice Preview', 'cosiana-rental'),
+                'period'           => __('Period', 'cosiana-rental'),
+                'amount'           => __('Amount', 'cosiana-rental'),
+                'dueDate'          => __('Due Date', 'cosiana-rental'),
+                'months'           => __('month(s)', 'cosiana-rental'),
+                'days'             => __('day(s)', 'cosiana-rental'),
+                'adminUrl'         => admin_url(),
+                'tenantCreated'    => __('Tenant created successfully.', 'cosiana-rental'),
+                'tenantNameReq'    => __('Please enter the tenant name.', 'cosiana-rental'),
+                'creating'         => __('Creating...', 'cosiana-rental'),
+                'createTenant'     => __('Create Tenant', 'cosiana-rental'),
+                'quickPayTitle'    => __('Quick Pay', 'cosiana-rental'),
+                'quickPayConfirm'  => __('Confirm Payment', 'cosiana-rental'),
+                'quickPaySuccess'  => __('Payment recorded and verified.', 'cosiana-rental'),
+                'quickPayTotal'    => __('Total Amount', 'cosiana-rental'),
+                'quickPayPaid'     => __('Paid', 'cosiana-rental'),
+                'quickPayDeposit'  => __('Deposit Applied', 'cosiana-rental'),
+                'quickPayRemaining' => __('Remaining', 'cosiana-rental'),
+                'quickPayAmount'   => __('Payment Amount', 'cosiana-rental'),
+                'quickPayMethod'   => __('Payment Method', 'cosiana-rental'),
+                'methodCash'       => __('Cash', 'cosiana-rental'),
+                'methodBank'       => __('Bank Transfer', 'cosiana-rental'),
+                'processing'       => __('Processing...', 'cosiana-rental'),
+            ]);
+        });
     }
 }
