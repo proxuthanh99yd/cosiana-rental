@@ -177,9 +177,29 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                     )); ?>
                 </span>
             <?php endif; ?>
+            <?php if ($itemStatus === 'booking'): ?>
+                <?php
+                $cancelUrl = wp_nonce_url(
+                    admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
+                    'terminate_contract_' . (int) ($item['id'] ?? 0),
+                );
+                ?>
+                <a href="<?php echo esc_url($cancelUrl); ?>" class="button cosiana-delete-link" style="color:#d63638;border-color:#d63638;">
+                    <?php esc_html_e('Cancel Booking', 'cosiana-rental'); ?>
+                </a>
+            <?php endif; ?>
             <?php if ($itemStatus === 'active'): ?>
                 <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=change-unit&id=' . (int) ($item['id'] ?? 0))); ?>" class="button button-primary">
                     <?php esc_html_e('Change Unit', 'cosiana-rental'); ?>
+                </a>
+                <?php
+                $terminateUrl = wp_nonce_url(
+                    admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
+                    'terminate_contract_' . (int) ($item['id'] ?? 0),
+                );
+                ?>
+                <a href="<?php echo esc_url($terminateUrl); ?>" class="button cosiana-delete-link" style="color:#d63638;border-color:#d63638;">
+                    <?php esc_html_e('Terminate', 'cosiana-rental'); ?>
                 </a>
             <?php endif; ?>
             <?php if (in_array($itemStatus, ['terminated', 'expired'], true)): ?>

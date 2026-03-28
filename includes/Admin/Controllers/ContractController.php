@@ -251,6 +251,7 @@ class ContractController extends AbstractController
             $totalPaid = 0;
             $totalDepositApplied = 0;
             $invoiceCounts = ['pending' => 0, 'paid' => 0, 'overdue' => 0, 'partial' => 0];
+            $depositInvoice = null;
             foreach ($invoices as $inv) {
                 $totalInvoiced += (int) ($inv['total_amount'] ?? 0);
                 $totalPaid += (int) ($inv['paid_amount'] ?? 0);
@@ -258,6 +259,9 @@ class ContractController extends AbstractController
                 $invStatus = (string) ($inv['status'] ?? 'pending');
                 if (isset($invoiceCounts[$invStatus])) {
                     $invoiceCounts[$invStatus]++;
+                }
+                if (($inv['type'] ?? '') === 'deposit' && in_array($invStatus, ['pending', 'partial'], true)) {
+                    $depositInvoice = $inv;
                 }
             }
 
@@ -288,6 +292,7 @@ class ContractController extends AbstractController
                 'totalDepositApplied'  => $totalDepositApplied,
                 'balance'              => $this->ledgerService->getBalance('contract', $id),
                 'invoiceCounts'        => $invoiceCounts,
+                'depositInvoice'       => $depositInvoice,
             ]);
         }
     }
