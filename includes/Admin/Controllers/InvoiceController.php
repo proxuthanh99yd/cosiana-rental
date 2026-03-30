@@ -257,6 +257,44 @@ class InvoiceController extends AbstractController
     }
 
     /**
+     * AJAX: Create invoice from the contract edit page.
+     */
+    public function ajaxCreateInvoice(): void
+    {
+        check_ajax_referer('cosiana_invoice_form', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $data = [
+            'contract_id'  => (int) ($_POST['contract_id'] ?? 0),
+            'type'         => sanitize_text_field($_POST['type'] ?? 'rent'),
+            'period_start' => sanitize_text_field($_POST['period_start'] ?? ''),
+            'period_end'   => sanitize_text_field($_POST['period_end'] ?? ''),
+            'total_amount' => (int) ($_POST['total_amount'] ?? 0),
+            'due_date'     => sanitize_text_field($_POST['due_date'] ?? ''),
+        ];
+
+        try {
+            $id = $this->useCase->create($data);
+
+            wp_send_json_success([
+                'message'    => __('Invoice created successfully.', 'cosiana-rental'),
+                'invoice_id' => $id,
+            ]);
+        } catch (BusinessException $e) {
+            wp_send_json_error(['message' => $e->getMessage()], 422);
+        } catch (ValidationException $e) {
+            $errors = $e->getErrors();
+            $first = reset($errors);
+            wp_send_json_error(['message' => is_array($first) ? ($first[0] ?? '') : (string) $first], 422);
+        } catch (\Throwable $e) {
+            wp_send_json_error(['message' => __('An unexpected error occurred.', 'cosiana-rental')], 500);
+        }
+    }
+
+    /**
      * AJAX: Get contract info for invoice form auto-fill.
      */
     public function ajaxContractInfo(): void

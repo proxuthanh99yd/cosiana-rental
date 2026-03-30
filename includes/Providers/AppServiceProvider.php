@@ -202,6 +202,12 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxContractInfo();
         });
 
+        add_action('wp_ajax_cosiana_create_invoice', function (): void {
+            /** @var InvoiceController $controller */
+            $controller = $this->container->make(InvoiceController::class);
+            $controller->ajaxCreateInvoice();
+        });
+
         // Refund AJAX hook
         add_action('wp_ajax_cosiana_refund', function (): void {
             /** @var ContractController $controller */
@@ -209,36 +215,32 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxRefund();
         });
 
-        // Enqueue admin assets — CSS loads on all admin pages (menu separators need it),
-        // JS only on plugin pages.
+        // Enqueue admin assets — shared CSS on all admin pages (menu separators),
+        // module CSS/JS conditionally per page.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
-            wp_enqueue_style(
-                'cosiana-rental-admin',
-                COSIANA_RENTAL_URL . 'assets/css/admin.css',
-                [],
-                COSIANA_RENTAL_VERSION
-            );
+            $ver = COSIANA_RENTAL_VERSION;
+            $url = COSIANA_RENTAL_URL;
+
+            // Shared CSS: all admin pages (menu separators, badges, panels)
+            wp_enqueue_style('cosiana-shared', $url . 'assets/css/shared.css', [], $ver);
 
             $screen = get_current_screen();
             if ($screen === null) {
                 return;
             }
 
-            if ($screen->id !== 'toplevel_page_' . $parentSlug
-                && strpos($screen->id, '_page_' . $parentSlug) === false
-            ) {
+            $screenId = $screen->id;
+            $isPluginPage = $screenId === 'toplevel_page_' . $parentSlug
+                || strpos($screenId, '_page_' . $parentSlug) !== false;
+
+            if (!$isPluginPage) {
                 return;
             }
 
-            wp_enqueue_script(
-                'cosiana-rental-admin',
-                COSIANA_RENTAL_URL . 'assets/js/admin.js',
-                [],
-                COSIANA_RENTAL_VERSION,
-                true
-            );
+            // Shared JS: all plugin pages (toast, confirm, delete/terminate)
+            wp_enqueue_script('cosiana-shared', $url . 'assets/js/shared.js', [], $ver, true);
 
-            wp_localize_script('cosiana-rental-admin', 'cosianaL10n', [
+            wp_localize_script('cosiana-shared', 'cosianaL10n', [
                 'confirmDelete'    => __('Are you sure you want to delete this item? This action cannot be undone.', 'cosiana-rental'),
                 'confirmTerminate' => __('Are you sure you want to terminate this contract?', 'cosiana-rental'),
                 'selectUnit'       => __('Please select a unit.', 'cosiana-rental'),
@@ -282,7 +284,47 @@ class AppServiceProvider extends ServiceProvider
                 'refundAvailable'  => __('Available Credit', 'cosiana-rental'),
                 'refundAmount'     => __('Refund Amount', 'cosiana-rental'),
                 'refundMethod'     => __('Refund Method', 'cosiana-rental'),
+                'cancelText'       => __('Cancel', 'cosiana-rental'),
+                'createInvoiceTitle'   => __('Create Invoice', 'cosiana-rental'),
+                'createInvoiceConfirm' => __('Create Invoice', 'cosiana-rental'),
+                'createInvoiceSuccess' => __('Invoice created successfully.', 'cosiana-rental'),
+                'invoiceType'          => __('Invoice Type', 'cosiana-rental'),
+                'typeRent'             => __('Rent', 'cosiana-rental'),
+                'typeAdjustment'       => __('Adjustment', 'cosiana-rental'),
+                'periodStart'          => __('Period Start', 'cosiana-rental'),
+                'periodEnd'            => __('Period End', 'cosiana-rental'),
+                'totalAmount'          => __('Total Amount (VND)', 'cosiana-rental'),
+                'invoiceDueDate'       => __('Due Date', 'cosiana-rental'),
+                'payBtn'               => __('Pay', 'cosiana-rental'),
+                'originalAmount'   => __('Original', 'cosiana-rental'),
+                'deduction'        => __('Deduction', 'cosiana-rental'),
+                'conflictWarning'  => __('This unit has an existing contract', 'cosiana-rental'),
+                'vTenant'          => __('Please select or create a tenant.', 'cosiana-rental'),
+                'vStartDate'       => __('Please enter a start date.', 'cosiana-rental'),
+                'vEndDate'         => __('Please enter an end date.', 'cosiana-rental'),
+                'vDateRange'       => __('End date must be after start date.', 'cosiana-rental'),
+                'vRent'            => __('Please enter a valid rent amount.', 'cosiana-rental'),
+                'vDeposit'         => __('Deposit amount must be 0 or greater.', 'cosiana-rental'),
             ]);
+
+            // Dashboard CSS
+            if ($screenId === 'toplevel_page_' . $parentSlug) {
+                wp_enqueue_style('cosiana-dashboard', $url . 'assets/css/dashboard.css', ['cosiana-shared'], $ver);
+            }
+
+            // Booking Calendar CSS + JS
+            if (strpos($screenId, '_page_cosiana-rental-booking') !== false) {
+                wp_enqueue_style('cosiana-booking-calendar', $url . 'assets/css/booking-calendar.css', ['cosiana-shared'], $ver);
+                wp_enqueue_script('cosiana-booking-calendar', $url . 'assets/js/booking-calendar.js', ['cosiana-shared'], $ver, true);
+            }
+
+            // Contract + Invoice CSS + JS (quick-pay used on both)
+            if (strpos($screenId, '_page_cosiana-rental-contracts') !== false
+                || strpos($screenId, '_page_cosiana-rental-invoices') !== false
+            ) {
+                wp_enqueue_style('cosiana-contract', $url . 'assets/css/contract.css', ['cosiana-shared'], $ver);
+                wp_enqueue_script('cosiana-contract', $url . 'assets/js/contract.js', ['cosiana-shared'], $ver, true);
+            }
         });
     }
 }

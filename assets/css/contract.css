@@ -1,0 +1,293 @@
+/* Cosiana Rental — Contract & Invoice Styles */
+
+/* ── Quick Pay Modal ────────────────────────────── */
+
+.cosiana-quick-pay-modal {
+    max-width: 420px;
+}
+
+.cosiana-quick-pay__info {
+    margin-bottom: 20px;
+}
+
+.cosiana-quick-pay__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cosiana-quick-pay__table td {
+    padding: 6px 0;
+    font-size: 13px;
+    color: #50575e;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.cosiana-quick-pay__table tr:last-child td {
+    border-bottom: none;
+}
+
+.cosiana-quick-pay__remaining td {
+    padding-top: 10px;
+    font-size: 14px;
+    color: #1d2327;
+}
+
+.cosiana-text-right {
+    text-align: right;
+}
+
+.cosiana-quick-pay__form {
+    margin-bottom: 20px;
+}
+
+.cosiana-quick-pay__field {
+    margin-bottom: 12px;
+}
+
+.cosiana-quick-pay__field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 4px;
+}
+
+.cosiana-quick-pay__field input,
+.cosiana-quick-pay__field select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.cosiana-quick-pay__field input:focus,
+.cosiana-quick-pay__field select:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
+    outline: none;
+}
+
+.cosiana-quick-pay__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Contract Form — Card Layout
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Contract Header ── */
+.cosiana-contract-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cosiana-contract-header h1 {
+    margin: 0;
+}
+
+.cosiana-contract-no {
+    color: #787c82;
+    font-size: 13px;
+}
+
+/* ── Two-column Grid (form left, sidebar right) ── */
+.cosiana-contract-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .cosiana-contract-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Financial Summary — full-width below grid */
+.cosiana-contract-financial .cosiana-financial-summary {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 900px) {
+    .cosiana-contract-financial .cosiana-financial-summary {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ── Card Form Fields ── */
+.cosiana-form-group {
+    margin-bottom: 16px;
+}
+
+.cosiana-form-group:last-child {
+    margin-bottom: 0;
+}
+
+.cosiana-form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 4px;
+}
+
+.cosiana-form-label .required {
+    color: #d63638;
+}
+
+.cosiana-form-static {
+    font-size: 14px;
+    color: #50575e;
+    padding: 6px 0;
+}
+
+.cosiana-form-static strong {
+    color: #1d2327;
+}
+
+.cosiana-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .cosiana-form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cosiana-form-error {
+    color: #d63638;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.cosiana-form-group input[type="text"],
+.cosiana-form-group input[type="number"],
+.cosiana-form-group input[type="date"],
+.cosiana-form-group input[type="email"],
+.cosiana-form-group select,
+.cosiana-form-group textarea {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* ── Locked State for Card Forms ── */
+.cosiana-form-locked .cosiana-form-group input,
+.cosiana-form-locked .cosiana-form-group select,
+.cosiana-form-locked .cosiana-form-group textarea {
+    pointer-events: none;
+    opacity: 0.6;
+    background-color: #f0f0f1;
+}
+
+.cosiana-form-locked .cosiana-form-submit {
+    display: none;
+}
+
+/* ── Duration Badge ── */
+.cosiana-duration-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e7f1fa;
+    color: #2271b1;
+}
+
+/* ── Actions Grid ── */
+.cosiana-actions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cosiana-action-btn--danger {
+    color: #d63638;
+    border-color: #d63638;
+}
+
+.cosiana-action-btn--danger:hover {
+    background: #fce8e8;
+    border-color: #d63638;
+    color: #8a1116;
+}
+
+.cosiana-action-btn--danger .dashicons {
+    color: #d63638;
+}
+
+.cosiana-actions-desc {
+    width: 100%;
+    font-size: 12px;
+    color: #787c82;
+    margin-top: -4px;
+}
+
+/* ── Create Invoice Modal ────────────────────────── */
+
+.cosiana-create-invoice-modal {
+    max-width: 480px;
+}
+
+.cosiana-quick-pay__field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* ── Invoice Table Actions ────────────────────────── */
+
+.cosiana-invoice-actions {
+    white-space: nowrap;
+}
+
+.cosiana-invoice-pay-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2271b1;
+    text-decoration: none;
+    border: 1px solid #2271b1;
+    border-radius: 3px;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.cosiana-invoice-pay-btn:hover {
+    background: #2271b1;
+    color: #fff;
+}
+
+.cosiana-invoice-pay-btn .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+}
+
+/* ── Financial Summary Header with Actions ────────── */
+
+.cosiana-contract-financial .cosiana-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.cosiana-create-invoice-link.cosiana-action-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+}
