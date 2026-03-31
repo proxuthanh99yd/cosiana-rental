@@ -31,18 +31,24 @@ class ContractRepository extends AbstractRepository
     }
 
     /**
-     * Atomically decrease refundable_amount (floor at 0).
+     * Atomically decrease refundable_amount with a safety guard.
+     *
+     * Uses WHERE refundable_amount >= %d to prevent over-decreasing
+     * in case of concurrent requests (race condition protection).
+     *
+     * @return bool True if the update was applied (sufficient balance), false otherwise.
      */
     public function atomicDecreaseRefundable(int $id, int $amount): bool
     {
         $result = $this->wpdb->query($this->wpdb->prepare(
-            "UPDATE {$this->table} SET refundable_amount = GREATEST(0, refundable_amount - %d), updated_at = %s WHERE id = %d AND deleted_at IS NULL",
+            "UPDATE {$this->table} SET refundable_amount = refundable_amount - %d, updated_at = %s WHERE id = %d AND refundable_amount >= %d AND deleted_at IS NULL",
             $amount,
             wp_date('Y-m-d H:i:s'),
             $id,
+            $amount,
         ));
 
-        return $result !== false;
+        return $result > 0;
     }
 
     /**

@@ -36,6 +36,34 @@ class ContractPolicy
     }
 
     /**
+     * Assert that a contract can be expired (cron-driven).
+     *
+     * Only active contracts can expire.
+     *
+     * @param array<string, mixed> $contract
+     * @throws InvalidStateTransitionException
+     */
+    public function assertCanExpire(array $contract): void
+    {
+        if ($contract['status'] !== 'active') {
+            throw new InvalidStateTransitionException('contract', $contract['status'], 'expire');
+        }
+    }
+
+    /**
+     * Assert that a contract can change unit (only active contracts).
+     *
+     * @param array<string, mixed> $contract
+     * @throws InvalidStateTransitionException
+     */
+    public function assertCanChangeUnit(array $contract): void
+    {
+        if ($contract['status'] !== 'active') {
+            throw new InvalidStateTransitionException('contract', $contract['status'], 'change_unit');
+        }
+    }
+
+    /**
      * Assert that a contract can be deleted.
      *
      * @param array<string, mixed> $contract

@@ -69,14 +69,36 @@ class ContractLifecycleManager extends UseCase
     /**
      * Update editable fields on an existing contract.
      *
+     * Syncs pending invoices when deposit_amount or rent_amount changes.
+     *
      * @param array<string, mixed> $data
      */
     public function update(int $id, array $data): void
     {
         $this->transactional(function () use ($id, $data): void {
+            $before = $this->service->findOrFail($id);
+
             $this->service->update($id, $data);
 
-            $this->auditWrite('updated', 'contract', $id, null, $data);
+            // Sync pending deposit invoice when deposit_amount changes.
+            if (isset($data['deposit_amount'])) {
+                $newDeposit = (int) $data['deposit_amount'];
+                $oldDeposit = (int) ($before['deposit_amount'] ?? 0);
+                if ($newDeposit !== $oldDeposit) {
+                    $this->invoiceService->syncDepositInvoice($id, $newDeposit);
+                }
+            }
+
+            // Sync pending rent invoices when rent_amount changes.
+            if (isset($data['rent_amount'])) {
+                $newRent = (int) $data['rent_amount'];
+                $oldRent = (int) ($before['rent_amount'] ?? 0);
+                if ($newRent !== $oldRent) {
+                    $this->invoiceService->syncPendingRentInvoices($id, $newRent);
+                }
+            }
+
+            $this->auditWrite('updated', 'contract', $id, $before, $data);
         });
     }
 
@@ -99,7 +121,7 @@ class ContractLifecycleManager extends UseCase
         return $this->transactional(function () use ($contractId, $data): int {
             $contract = $this->service->findOrFail($contractId);
 
-            $this->policy->assertCanTerminate($contract);
+            $this->policy->assertCanChangeUnit($contract);
 
             $data['contract_id'] = $contractId;
             $data['from_unit_id'] = (int) $contract['unit_id'];
@@ -124,7 +146,8 @@ class ContractLifecycleManager extends UseCase
     /**
      * Terminate an active or booking contract and release the unit.
      *
-     * Voids all pending/partial invoices before terminating.
+     * Voids all pending/partial/overdue invoices and credits deposit back
+     * to refundable_amount so the tenant can be refunded.
      */
     public function terminate(int $id): void
     {
@@ -134,12 +157,19 @@ class ContractLifecycleManager extends UseCase
             $this->policy->assertCanTerminate($contract);
 
             // Void all unpaid invoices before terminating
-            $voidedCount = $this->invoiceService->voidPendingByContract($id);
+            $voidResult = $this->invoiceService->voidPendingByContract($id);
+
+            // Credit deposit applied on voided invoices back to refundable_amount.
+            $depositRecovered = (int) $voidResult['deposit_applied_recovered'];
+            if ($depositRecovered > 0) {
+                $this->service->increaseRefundable($id, $depositRecovered);
+            }
 
             $this->service->terminate($id);
 
             $this->auditWrite('terminated', 'contract', $id, null, [
-                'voided_invoices' => $voidedCount,
+                'voided_invoices'    => $voidResult['count'],
+                'deposit_recovered'  => $depositRecovered,
             ]);
 
             $this->events->dispatchAfterCommit(
@@ -158,11 +188,17 @@ class ContractLifecycleManager extends UseCase
         $this->transactional(function () use ($id): void {
             $contract = $this->service->findOrFail($id);
 
-            $this->policy->assertCanTerminate($contract);
+            $this->policy->assertCanExpire($contract);
 
-            $this->invoiceService->voidPendingByContract($id);
+            $voidResult = $this->invoiceService->voidPendingByContract($id);
 
-            $this->service->terminate($id);
+            // Credit deposit applied on voided invoices back to refundable_amount.
+            $depositRecovered = (int) $voidResult['deposit_applied_recovered'];
+            if ($depositRecovered > 0) {
+                $this->service->increaseRefundable($id, $depositRecovered);
+            }
+
+            $this->service->expire($id);
 
             $this->events->dispatchAfterCommit(
                 new ContractExpired(
@@ -179,10 +215,12 @@ class ContractLifecycleManager extends UseCase
      */
     public function delete(int $id): void
     {
-        $contract = $this->service->findOrFail($id);
+        $this->transactional(function () use ($id): void {
+            $contract = $this->service->findOrFail($id);
 
-        $this->policy->assertCanDelete($contract);
+            $this->policy->assertCanDelete($contract);
 
-        $this->service->delete($id);
+            $this->service->delete($id);
+        });
     }
 }

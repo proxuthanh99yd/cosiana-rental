@@ -6,6 +6,7 @@ namespace Cosiana\Services;
 
 use Cosiana\Core\Exceptions\BusinessException;
 use Cosiana\Core\Validation\Rules\DateRangeRule;
+use Cosiana\Core\Validation\Rules\NotInPastRule;
 use Cosiana\Core\Validation\Rules\NumericRule;
 use Cosiana\Core\Validation\Rules\RequiredRule;
 use Cosiana\Core\Validation\Validator;
@@ -63,8 +64,26 @@ class ContractService
         }
 
         $year = (int) date('Y');
-        $seq = $this->repository->getNextSequence($year);
-        $contractNo = sprintf('CSN-%04d-%04d', $year, $seq);
+
+        // Retry loop to handle concurrent sequence number collisions.
+        $maxRetries = 3;
+        $lastError = null;
+        for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+            $seq = $this->repository->getNextSequence($year);
+            $contractNo = sprintf('CSN-%04d-%04d', $year, $seq);
+
+            // Check if this contract_no already exists (race condition guard).
+            if ($this->repository->findByContractNo($contractNo) === null) {
+                break; // Unique number found.
+            }
+
+            if ($attempt === $maxRetries) {
+                throw new BusinessException(
+                    'Unable to generate a unique contract number. Please try again.',
+                    'SEQUENCE_COLLISION',
+                );
+            }
+        }
 
         $insertData = [
             'contract_no'    => $contractNo,
@@ -81,8 +100,6 @@ class ContractService
         ];
 
         $id = $this->repository->insert($insertData);
-
-        $this->audit->log('created', 'contract', $id, null, $insertData);
 
         return $id;
     }
@@ -122,11 +139,20 @@ class ContractService
 
     /**
      * Decrease the refundable amount on a contract.
+     *
+     * @throws BusinessException If insufficient refundable balance (race condition guard).
      */
     public function decreaseRefundable(int $id, int $amount): void
     {
         $this->repository->findOrFail($id);
-        $this->repository->atomicDecreaseRefundable($id, $amount);
+        $success = $this->repository->atomicDecreaseRefundable($id, $amount);
+
+        if (!$success) {
+            throw new BusinessException(
+                'Insufficient refundable balance. The amount may have changed concurrently.',
+                'INSUFFICIENT_CREDIT',
+            );
+        }
     }
 
     /**
@@ -140,10 +166,30 @@ class ContractService
     {
         $before = $this->repository->findOrFail($id);
 
+        // Guard: terminated/expired contracts cannot be edited.
+        if (in_array($before['status'], ['terminated', 'expired'], true)) {
+            throw new BusinessException(
+                __('Terminated or expired contracts cannot be edited.', 'cosiana-rental'),
+                'CONTRACT_NOT_EDITABLE',
+            );
+        }
+
         // Merge start_date from existing contract for DateRangeRule validation.
         $data['start_date'] = $before['start_date'];
 
         $validated = $this->validateUpdate($data);
+
+        // Check for overlapping contracts when end_date changes.
+        $newEndDate = $validated['end_date'];
+        if ($newEndDate !== $before['end_date']) {
+            $unitId = (int) $before['unit_id'];
+            if ($this->repository->hasOverlappingContract($unitId, $before['start_date'], $newEndDate, $id)) {
+                throw new BusinessException(
+                    __('Extending this contract would overlap with another contract on the same unit.', 'cosiana-rental'),
+                    'OVERLAPPING_CONTRACT',
+                );
+            }
+        }
 
         $updateData = [
             'rent_amount'    => (int) $validated['rent_amount'],
@@ -154,8 +200,6 @@ class ContractService
         ];
 
         $this->repository->update($id, $updateData);
-
-        $this->audit->log('updated', 'contract', $id, $before, $updateData);
     }
 
     /**
@@ -176,8 +220,28 @@ class ContractService
             'status'     => 'terminated',
             'updated_at' => wp_date('Y-m-d H:i:s'),
         ]);
+    }
 
-        $this->audit->log('terminated', 'contract', $id, $contract);
+    /**
+     * Expire an active contract whose end_date has passed (cron-driven).
+     */
+    public function expire(int $id): void
+    {
+        $contract = $this->repository->findOrFail($id);
+
+        if ($contract['status'] !== 'active') {
+            throw new BusinessException(
+                'Only active contracts can be expired.',
+                'CONTRACT_NOT_EXPIRABLE',
+            );
+        }
+
+        $this->repository->update($id, [
+            'status'     => 'expired',
+            'updated_at' => wp_date('Y-m-d H:i:s'),
+        ]);
+
+        $this->audit->log('expired', 'contract', $id, $contract);
     }
 
     /**
@@ -212,7 +276,7 @@ class ContractService
         $validator = new Validator([
             'unit_id'        => [new RequiredRule(), new NumericRule(min: 1)],
             'tenant_id'      => [new RequiredRule(), new NumericRule(min: 1)],
-            'start_date'     => [new RequiredRule()],
+            'start_date'     => [new RequiredRule(), new NotInPastRule()],
             'end_date'       => [new RequiredRule(), new DateRangeRule()],
             'rent_amount'    => [new RequiredRule(), new NumericRule(min: 1)],
             'deposit_amount' => [new RequiredRule(), new NumericRule(min: 0)],

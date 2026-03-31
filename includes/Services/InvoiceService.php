@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosiana\Services;
 
+use Cosiana\Core\Exceptions\BusinessException;
 use Cosiana\Core\Validation\Rules\NumericRule;
 use Cosiana\Core\Validation\Rules\RequiredRule;
 use Cosiana\Core\Validation\ValidationException;
@@ -52,10 +53,58 @@ class InvoiceService
             }
         }
 
-        // Generate invoice number
+        // Date range validation
+        $periodStart = (string) ($validated['period_start'] ?? '');
+        $periodEnd = (string) ($validated['period_end'] ?? '');
+        $dueDate = (string) ($validated['due_date'] ?? '');
+        $contractStart = (string) ($contract['start_date'] ?? '');
+        $contractEnd = (string) ($contract['end_date'] ?? '');
+
+        if ($periodStart > $periodEnd) {
+            throw new ValidationException([
+                'period_start' => ['Period start must be on or before period end.'],
+            ]);
+        }
+
+        if ($type !== 'deposit') {
+            if ($periodStart < $contractStart) {
+                throw new ValidationException([
+                    'period_start' => [sprintf('Period start cannot be before contract start date (%s).', $contractStart)],
+                ]);
+            }
+
+            if ($periodEnd > $contractEnd) {
+                throw new ValidationException([
+                    'period_end' => [sprintf('Period end cannot be after contract end date (%s).', $contractEnd)],
+                ]);
+            }
+        }
+
+        if ($dueDate < $periodStart) {
+            throw new ValidationException([
+                'due_date' => ['Due date cannot be before period start.'],
+            ]);
+        }
+
+        // Generate invoice number with retry for concurrent collision.
         $yearMonth = date('Ym');
-        $seq = $this->repository->getNextSequence($yearMonth);
-        $invoiceNo = sprintf('INV-%s-%04d', $yearMonth, $seq);
+        $maxRetries = 3;
+        $invoiceNo = '';
+        for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+            $seq = $this->repository->getNextSequence($yearMonth);
+            $invoiceNo = sprintf('INV-%s-%04d', $yearMonth, $seq);
+
+            if ($this->repository->findByInvoiceNo($invoiceNo) === null) {
+                break;
+            }
+
+            if ($attempt === $maxRetries) {
+                throw new BusinessException(
+                    'Unable to generate a unique invoice number. Please try again.',
+                    'SEQUENCE_COLLISION',
+                );
+            }
+        }
 
         $insertData = [
             'contract_id'           => (int) $validated['contract_id'],
@@ -96,6 +145,88 @@ class InvoiceService
             'total_amount' => $amount,
             'due_date'     => $today,
         ]);
+    }
+
+    /**
+     * Sync a pending deposit invoice when the contract's deposit_amount changes.
+     *
+     * Only updates invoices that have NOT received any payment yet (paid_amount == 0).
+     *
+     * @return bool True if a deposit invoice was updated, false otherwise.
+     */
+    public function syncDepositInvoice(int $contractId, int $newDepositAmount): bool
+    {
+        $depositInvoice = $this->repository->findDepositByContractId($contractId);
+
+        if ($depositInvoice === null) {
+            return false;
+        }
+
+        if ((string) ($depositInvoice['status'] ?? '') !== 'pending') {
+            return false;
+        }
+
+        if ((int) ($depositInvoice['paid_amount'] ?? 0) !== 0) {
+            return false;
+        }
+
+        $this->repository->update((int) $depositInvoice['id'], [
+            'total_amount' => $newDepositAmount,
+            'updated_at'   => wp_date('Y-m-d H:i:s'),
+        ]);
+
+        $this->audit->log('synced', 'invoice', (int) $depositInvoice['id'], $depositInvoice, [
+            'reason'     => 'contract_deposit_changed',
+            'new_amount' => $newDepositAmount,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Sync pending rent invoices when the contract's rent_amount changes.
+     *
+     * Only updates invoices that have NOT received any payment or deposit deduction
+     * (paid_amount == 0 AND deposit_applied_amount == 0).
+     *
+     * @return int Count of updated invoices.
+     */
+    public function syncPendingRentInvoices(int $contractId, int $newRentAmount): int
+    {
+        $invoices = $this->repository->findByContractId($contractId);
+        $count = 0;
+
+        foreach ($invoices as $invoice) {
+            if ((string) ($invoice['type'] ?? '') !== 'rent') {
+                continue;
+            }
+
+            if ((string) ($invoice['status'] ?? '') !== 'pending') {
+                continue;
+            }
+
+            if ((int) ($invoice['paid_amount'] ?? 0) !== 0) {
+                continue;
+            }
+
+            if ((int) ($invoice['deposit_applied_amount'] ?? 0) !== 0) {
+                continue;
+            }
+
+            $this->repository->update((int) $invoice['id'], [
+                'total_amount' => $newRentAmount,
+                'updated_at'   => wp_date('Y-m-d H:i:s'),
+            ]);
+
+            $this->audit->log('synced', 'invoice', (int) $invoice['id'], $invoice, [
+                'reason'     => 'contract_rent_changed',
+                'new_amount' => $newRentAmount,
+            ]);
+
+            $count++;
+        }
+
+        return $count;
     }
 
     /**
@@ -155,24 +286,28 @@ class InvoiceService
     }
 
     /**
-     * Void all pending/partial invoices for a contract.
+     * Void all pending/partial/overdue invoices for a contract.
      *
      * Used when terminating or cancelling a contract.
      * Does NOT open its own transaction — must be called within caller's transaction.
      *
-     * @return int Count of voided invoices.
+     * @return array{count: int, deposit_applied_recovered: int} Void result details.
      */
-    public function voidPendingByContract(int $contractId): int
+    public function voidPendingByContract(int $contractId): array
     {
         $invoices = $this->repository->findByContractId($contractId);
         $count = 0;
+        $depositAppliedRecovered = 0;
 
         foreach ($invoices as $invoice) {
             $status = (string) ($invoice['status'] ?? '');
 
-            if (!in_array($status, ['pending', 'partial'], true)) {
+            if (!in_array($status, ['pending', 'partial', 'overdue'], true)) {
                 continue;
             }
+
+            // Track deposit_applied_amount that was on voided invoices.
+            $depositAppliedRecovered += (int) ($invoice['deposit_applied_amount'] ?? 0);
 
             $this->repository->updateStatus((int) $invoice['id'], 'voided');
             $this->audit->log('voided', 'invoice', (int) $invoice['id'], $invoice, [
@@ -181,7 +316,10 @@ class InvoiceService
             $count++;
         }
 
-        return $count;
+        return [
+            'count' => $count,
+            'deposit_applied_recovered' => $depositAppliedRecovered,
+        ];
     }
 
     /**

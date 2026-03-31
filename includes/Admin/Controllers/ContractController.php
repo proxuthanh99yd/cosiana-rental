@@ -69,7 +69,7 @@ class ContractController extends AbstractController
 
     protected function listItems(Request $request): void
     {
-        $listTable = new ContractListTable($this->repository);
+        $listTable = new ContractListTable($this->repository, $this->service);
         $listTable->process_bulk_action();
         $listTable->prepare_items();
 
@@ -299,11 +299,17 @@ class ContractController extends AbstractController
     }
 
     /**
-     * Terminate an active contract.
+     * Terminate an active contract (requires POST method).
      */
     private function handleTerminate(Request $request): void
     {
-        $id = (int) $request->get('id', '0');
+        if (!$request->isPost()) {
+            $this->addNotice('error', __('Invalid request method.', 'cosiana-rental'));
+            $this->redirectToList();
+            return;
+        }
+
+        $id = (int) $request->post('id', '0');
 
         check_admin_referer('terminate_contract_' . $id);
 

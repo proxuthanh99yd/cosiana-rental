@@ -4,8 +4,20 @@ declare(strict_types=1);
 
 namespace Cosiana\Admin\ListTables;
 
+use Cosiana\Core\Database\AbstractRepository;
+use Cosiana\Core\Exceptions\BusinessException;
+use Cosiana\Services\ContractService;
+
 class ContractListTable extends AbstractListTable
 {
+    private ContractService $service;
+
+    public function __construct(AbstractRepository $repository, ContractService $service)
+    {
+        $this->service = $service;
+        parent::__construct($repository);
+    }
+
     protected function getSlug(): string
     {
         return 'cosiana-rental-contracts';
@@ -124,13 +136,15 @@ class ContractListTable extends AbstractListTable
                 esc_html__('Collect Deposit', 'cosiana-rental'),
             );
 
-            $terminateUrl = wp_nonce_url(
-                admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate&id=' . $id),
-                'terminate_contract_' . $id,
-            );
             $actions['cancel'] = sprintf(
-                '<a href="%s" class="cosiana-delete-link" style="color:#d63638;">%s</a>',
-                esc_url($terminateUrl),
+                '<form method="post" action="%s" style="display:inline;" class="cosiana-terminate-form">'
+                . '<input type="hidden" name="id" value="%d">'
+                . '%s'
+                . '<button type="submit" class="button-link" style="color:#d63638;">%s</button>'
+                . '</form>',
+                esc_url(admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate')),
+                $id,
+                wp_nonce_field('terminate_contract_' . $id, '_wpnonce', true, false),
                 esc_html__('Cancel Booking', 'cosiana-rental'),
             );
         }
@@ -143,13 +157,15 @@ class ContractListTable extends AbstractListTable
                 esc_html__('Change Unit', 'cosiana-rental'),
             );
 
-            $terminateUrl = wp_nonce_url(
-                admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate&id=' . $id),
-                'terminate_contract_' . $id,
-            );
             $actions['terminate'] = sprintf(
-                '<a href="%s" style="color:#d63638;">%s</a>',
-                esc_url($terminateUrl),
+                '<form method="post" action="%s" style="display:inline;" class="cosiana-terminate-form">'
+                . '<input type="hidden" name="id" value="%d">'
+                . '%s'
+                . '<button type="submit" class="button-link" style="color:#d63638;">%s</button>'
+                . '</form>',
+                esc_url(admin_url('admin.php?page=' . $this->getSlug() . '&action=terminate')),
+                $id,
+                wp_nonce_field('terminate_contract_' . $id, '_wpnonce', true, false),
                 esc_html__('Terminate', 'cosiana-rental'),
             );
         }
@@ -291,5 +307,53 @@ class ContractListTable extends AbstractListTable
         }
 
         return esc_html(wp_date('Y-m-d H:i', strtotime($item['created_at'])));
+    }
+
+    /**
+     * Override bulk delete to enforce business rules via ContractService.
+     *
+     * Active and booking contracts cannot be deleted; errors are silently skipped
+     * so the remaining items still get processed.
+     */
+    public function process_bulk_action(): void
+    {
+        if ($this->current_action() !== 'bulk-delete') {
+            return;
+        }
+
+        $nonce = $_GET['_wpnonce'] ?? '';
+        if (!wp_verify_nonce($nonce, 'bulk-' . $this->getPlural())) {
+            wp_die(
+                esc_html__('Security check failed.', 'cosiana-rental'),
+                esc_html__('Forbidden', 'cosiana-rental'),
+                ['response' => 403],
+            );
+        }
+
+        $ids = isset($_GET[$this->_args['singular']])
+            ? array_map('intval', (array) $_GET[$this->_args['singular']])
+            : [];
+
+        $skipped = 0;
+        foreach ($ids as $id) {
+            try {
+                $this->service->delete($id);
+            } catch (BusinessException) {
+                $skipped++;
+            }
+        }
+
+        if ($skipped > 0) {
+            add_settings_error(
+                'cosiana_rental',
+                'bulk_delete_skipped',
+                sprintf(
+                    /* translators: %d: number of contracts that could not be deleted */
+                    __('%d contract(s) could not be deleted because they are active or in booking status.', 'cosiana-rental'),
+                    $skipped,
+                ),
+                'warning',
+            );
+        }
     }
 }

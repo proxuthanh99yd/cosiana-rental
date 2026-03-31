@@ -164,33 +164,35 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                         <?php endif; ?>
 
                         <?php if ($itemStatus === 'booking'): ?>
-                            <?php
-                            $cancelUrl = wp_nonce_url(
-                                admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
-                                'terminate_contract_' . (int) ($item['id'] ?? 0),
-                            );
-                            ?>
-                            <a href="<?php echo esc_url($cancelUrl); ?>" class="cosiana-action-btn cosiana-action-btn--danger cosiana-delete-link">
-                                <span class="dashicons dashicons-dismiss"></span>
-                                <?php esc_html_e('Cancel Booking', 'cosiana-rental'); ?>
-                            </a>
+                            <?php $contractId = (int) ($item['id'] ?? 0); ?>
+                            <form method="post" action="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate')); ?>" style="display:inline;" class="cosiana-terminate-form">
+                                <input type="hidden" name="id" value="<?php echo esc_attr((string) $contractId); ?>">
+                                <?php wp_nonce_field('terminate_contract_' . $contractId); ?>
+                                <button type="submit" class="cosiana-action-btn cosiana-action-btn--danger">
+                                    <span class="dashicons dashicons-dismiss"></span>
+                                    <?php esc_html_e('Cancel Booking', 'cosiana-rental'); ?>
+                                </button>
+                            </form>
                         <?php endif; ?>
 
                         <?php if ($itemStatus === 'active'): ?>
-                            <a href="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=change-unit&id=' . (int) ($item['id'] ?? 0))); ?>" class="cosiana-action-btn">
+                            <a href="#" class="cosiana-action-btn cosiana-change-unit-link"
+                               data-contract-id="<?php echo esc_attr((string) ($item['id'] ?? 0)); ?>"
+                               data-current-rent="<?php echo esc_attr((string) (int) ($item['rent_amount'] ?? 0)); ?>"
+                               data-contract-end-date="<?php echo esc_attr((string) ($item['end_date'] ?? '')); ?>"
+                               data-current-unit="<?php echo esc_attr((string) ($item['unit_code'] ?? '')); ?>">
                                 <span class="dashicons dashicons-randomize"></span>
                                 <?php esc_html_e('Change Unit', 'cosiana-rental'); ?>
                             </a>
-                            <?php
-                            $terminateUrl = wp_nonce_url(
-                                admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate&id=' . (int) ($item['id'] ?? 0)),
-                                'terminate_contract_' . (int) ($item['id'] ?? 0),
-                            );
-                            ?>
-                            <a href="<?php echo esc_url($terminateUrl); ?>" class="cosiana-action-btn cosiana-action-btn--danger cosiana-delete-link">
-                                <span class="dashicons dashicons-no"></span>
-                                <?php esc_html_e('Terminate', 'cosiana-rental'); ?>
-                            </a>
+                            <?php $contractId = (int) ($item['id'] ?? 0); ?>
+                            <form method="post" action="<?php echo esc_url(admin_url('admin.php?page=' . ($slug ?? '') . '&action=terminate')); ?>" style="display:inline;" class="cosiana-terminate-form">
+                                <input type="hidden" name="id" value="<?php echo esc_attr((string) $contractId); ?>">
+                                <?php wp_nonce_field('terminate_contract_' . $contractId); ?>
+                                <button type="submit" class="cosiana-action-btn cosiana-action-btn--danger">
+                                    <span class="dashicons dashicons-no"></span>
+                                    <?php esc_html_e('Terminate', 'cosiana-rental'); ?>
+                                </button>
+                            </form>
                         <?php endif; ?>
 
                         <?php if (in_array($itemStatus, ['terminated', 'expired'], true)): ?>
@@ -271,7 +273,9 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                 <?php if ($itemStatus === 'active'): ?>
                     <a href="#" class="cosiana-action-btn cosiana-create-invoice-link"
                        data-contract-id="<?php echo esc_attr((string) ($item['id'] ?? 0)); ?>"
-                       data-rent-amount="<?php echo esc_attr((string) ($item['rent_amount'] ?? 0)); ?>">
+                       data-rent-amount="<?php echo esc_attr((string) ($item['rent_amount'] ?? 0)); ?>"
+                       data-start-date="<?php echo esc_attr((string) ($item['start_date'] ?? '')); ?>"
+                       data-end-date="<?php echo esc_attr((string) ($item['end_date'] ?? '')); ?>">
                         <span class="dashicons dashicons-plus-alt2"></span>
                         <?php esc_html_e('Add Invoice', 'cosiana-rental'); ?>
                     </a>
@@ -325,14 +329,16 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
             </div>
 
             <?php if (!empty($invoices)): ?>
-                <table class="widefat striped" style="margin-top: 12px;">
+                <table class="widefat striped cosiana-invoice-table" style="margin-top: 12px;">
                     <thead>
                         <tr>
                             <th><?php esc_html_e('Invoice No', 'cosiana-rental'); ?></th>
-                            <th><?php esc_html_e('Amount', 'cosiana-rental'); ?></th>
-                            <th><?php esc_html_e('Paid', 'cosiana-rental'); ?></th>
-                            <th><?php esc_html_e('Status', 'cosiana-rental'); ?></th>
-                            <th><?php esc_html_e('Actions', 'cosiana-rental'); ?></th>
+                            <th><?php esc_html_e('Type', 'cosiana-rental'); ?></th>
+                            <th class="cosiana-text-right"><?php esc_html_e('Amount', 'cosiana-rental'); ?></th>
+                            <th class="cosiana-text-right"><?php esc_html_e('Paid', 'cosiana-rental'); ?></th>
+                            <th class="cosiana-text-right"><?php esc_html_e('Deposit Applied', 'cosiana-rental'); ?></th>
+                            <th class="cosiana-text-right"><?php esc_html_e('Status', 'cosiana-rental'); ?></th>
+                            <th class="cosiana-text-right"><?php esc_html_e('Actions', 'cosiana-rental'); ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -343,15 +349,31 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                                     <?php echo esc_html((string) ($invoice['invoice_no'] ?? '')); ?>
                                 </a>
                             </td>
-                            <td class="cosiana-money"><?php echo esc_html(number_format((int) ($invoice['total_amount'] ?? 0))); ?></td>
-                            <td class="cosiana-money"><?php echo esc_html(number_format((int) ($invoice['paid_amount'] ?? 0))); ?></td>
                             <td>
+                                <?php
+                                $invoiceType = (string) ($invoice['type'] ?? 'rent');
+                                $typeLabels = ['deposit' => __('Deposit', 'cosiana-rental'), 'rent' => __('Rent', 'cosiana-rental'), 'adjustment' => __('Adjustment', 'cosiana-rental')];
+                                $typeClasses = ['deposit' => 'cosiana-type--deposit', 'rent' => 'cosiana-type--rent', 'adjustment' => 'cosiana-type--adjustment'];
+                                ?>
+                                <span class="cosiana-type-badge <?php echo esc_attr($typeClasses[$invoiceType] ?? ''); ?>">
+                                    <?php echo esc_html($typeLabels[$invoiceType] ?? ucfirst($invoiceType)); ?>
+                                </span>
+                            </td>
+                            <td class="cosiana-money cosiana-text-right"><?php echo esc_html(number_format((int) ($invoice['total_amount'] ?? 0))); ?></td>
+                            <td class="cosiana-money cosiana-text-right"><?php echo esc_html(number_format((int) ($invoice['paid_amount'] ?? 0))); ?></td>
+                            <td class="cosiana-money cosiana-text-right">
+                                <?php
+                                $depositApplied = (int) ($invoice['deposit_applied_amount'] ?? 0);
+                                echo $depositApplied > 0 ? esc_html(number_format($depositApplied)) : '—';
+                                ?>
+                            </td>
+                            <td class="cosiana-text-right">
                                 <?php
                                 $status = (string) ($invoice['status'] ?? '');
                                 include COSIANA_RENTAL_DIR . 'templates/components/status-badge.php';
                                 ?>
                             </td>
-                            <td class="cosiana-invoice-actions">
+                            <td class="cosiana-invoice-actions cosiana-text-right">
                                 <?php if (in_array((string) ($invoice['status'] ?? ''), ['pending', 'partial', 'overdue'], true)): ?>
                                     <a href="#" class="cosiana-quick-pay-link cosiana-invoice-pay-btn"
                                        data-invoice-id="<?php echo esc_attr((string) ($invoice['id'] ?? 0)); ?>"
