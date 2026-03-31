@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Template: Properties List
  *
@@ -26,7 +27,7 @@ defined('ABSPATH') || exit;
 
     <form method="get">
         <input type="hidden" name="page" value="<?php echo esc_attr($slug); ?>">
-        <?php $listTable->search_box('Search Properties', 'property-search'); ?>
+        <?php $listTable->search_box(esc_html__('Search Properties', 'cosiana-rental'), 'property-search'); ?>
         <?php $listTable->display(); ?>
     </form>
 </div>

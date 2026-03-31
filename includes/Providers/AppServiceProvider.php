@@ -215,6 +215,19 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxRefund();
         });
 
+        // Change Unit AJAX hooks
+        add_action('wp_ajax_cosiana_available_units', function (): void {
+            /** @var ContractController $controller */
+            $controller = $this->container->make(ContractController::class);
+            $controller->ajaxAvailableUnits();
+        });
+
+        add_action('wp_ajax_cosiana_change_unit', function (): void {
+            /** @var ContractController $controller */
+            $controller = $this->container->make(ContractController::class);
+            $controller->ajaxChangeUnit();
+        });
+
         // Enqueue admin assets — shared CSS on all admin pages (menu separators),
         // module CSS/JS conditionally per page.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
@@ -305,6 +318,33 @@ class AppServiceProvider extends ServiceProvider
                 'vDateRange'       => __('End date must be after start date.', 'cosiana-rental'),
                 'vRent'            => __('Please enter a valid rent amount.', 'cosiana-rental'),
                 'vDeposit'         => __('Deposit amount must be 0 or greater.', 'cosiana-rental'),
+                // Change Unit modal
+                'changeUnitTitle'       => __('Change Unit', 'cosiana-rental'),
+                'changeUnitNonce'       => wp_create_nonce('cosiana_change_unit'),
+                'newUnit'               => __('New Unit', 'cosiana-rental'),
+                'newRent'               => __('New Rent Amount (VND)', 'cosiana-rental'),
+                'effectiveDate'         => __('Effective Date', 'cosiana-rental'),
+                'priceDifference'       => __('Price Difference', 'cosiana-rental'),
+                'adjustmentPreview'     => __('Adjustment Invoice Preview', 'cosiana-rental'),
+                'remainingDays'         => __('Remaining days', 'cosiana-rental'),
+                'proratedAmount'        => __('Prorated amount', 'cosiana-rental'),
+                'changeUnitBtn'         => __('Change Unit', 'cosiana-rental'),
+                'changeUnitSuccess'     => __('Unit changed successfully.', 'cosiana-rental'),
+                'loadingUnits'          => __('Loading available units…', 'cosiana-rental'),
+                'noUnitsAvailable'      => __('No available units.', 'cosiana-rental'),
+                'selectUnitPlaceholder' => __('— Select Unit —', 'cosiana-rental'),
+                // Shared error messages
+                'networkError'          => __('Network error.', 'cosiana-rental'),
+                'invalidAmount'         => __('Invalid amount.', 'cosiana-rental'),
+                'failedLoadInvoice'     => __('Failed to load invoice info.', 'cosiana-rental'),
+                'errorLoadingUnits'     => __('Error loading units.', 'cosiana-rental'),
+                'errorGeneric'          => __('Error', 'cosiana-rental'),
+                'currentUnit'           => __('Current unit', 'cosiana-rental'),
+                'currentRent'           => __('Current rent', 'cosiana-rental'),
+                'vEffectiveDate'        => __('Please enter an effective date.', 'cosiana-rental'),
+                'vPeriod'               => __('Please enter the billing period.', 'cosiana-rental'),
+                'vDueDate'              => __('Please enter a due date.', 'cosiana-rental'),
+                'vAmount'               => __('Please enter a valid amount.', 'cosiana-rental'),
             ]);
 
             // Dashboard CSS

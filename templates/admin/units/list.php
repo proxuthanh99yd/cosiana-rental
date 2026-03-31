@@ -26,7 +26,7 @@ defined('ABSPATH') || exit;
 
     <form method="get">
         <input type="hidden" name="page" value="<?php echo esc_attr($slug); ?>">
-        <?php $listTable->search_box('Search Units', 'unit-search'); ?>
+        <?php $listTable->search_box(esc_html__('Search Units', 'cosiana-rental'), 'unit-search'); ?>
         <?php $listTable->display(); ?>
     </form>
 </div>

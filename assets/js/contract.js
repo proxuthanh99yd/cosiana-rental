@@ -188,13 +188,13 @@
             .then(function(res) { return res.json(); })
             .then(function(json) {
                 if (!json.success) {
-                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                    cosianaToast(json.data && json.data.message ? json.data.message : (l10n.errorGeneric || 'Error'), 'error');
                     return;
                 }
                 renderQuickPayModal(invoiceId, invoiceNo, json.data, l10n);
             })
             .catch(function() {
-                cosianaToast('Failed to load invoice info.', 'error');
+                cosianaToast(l10n.failedLoadInvoice || 'Failed to load invoice info.', 'error');
             });
     }
 
@@ -271,7 +271,7 @@
             var method = methodSelect.value;
 
             if (amount <= 0 || amount > info.remaining) {
-                cosianaToast('Invalid amount.', 'error');
+                cosianaToast(l10n.invalidAmount || 'Invalid amount.', 'error');
                 return;
             }
 
@@ -300,13 +300,13 @@
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.textContent = l10n.quickPayConfirm || 'Confirm Payment';
-                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                    cosianaToast(json.data && json.data.message ? json.data.message : (l10n.errorGeneric || 'Error'), 'error');
                 }
             })
             .catch(function() {
                 submitBtn.disabled = false;
                 submitBtn.textContent = l10n.quickPayConfirm || 'Confirm Payment';
-                cosianaToast('Network error.', 'error');
+                cosianaToast(l10n.networkError || 'Network error.', 'error');
             });
         });
 
@@ -403,7 +403,7 @@
             var method = methodSelect.value;
 
             if (amount <= 0 || amount > refundable) {
-                cosianaToast('Invalid amount.', 'error');
+                cosianaToast(l10n.invalidAmount || 'Invalid amount.', 'error');
                 return;
             }
 
@@ -431,13 +431,13 @@
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.textContent = l10n.refundConfirm || 'Confirm Refund';
-                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                    cosianaToast(json.data && json.data.message ? json.data.message : (l10n.errorGeneric || 'Error'), 'error');
                 }
             })
             .catch(function() {
                 submitBtn.disabled = false;
                 submitBtn.textContent = l10n.refundConfirm || 'Confirm Refund';
-                cosianaToast('Network error.', 'error');
+                cosianaToast(l10n.networkError || 'Network error.', 'error');
             });
         });
 
@@ -451,6 +451,7 @@
         var badge = document.getElementById('cosiana-contract-duration');
         if (!badge) return;
 
+        var l10n = (typeof cosianaL10n !== 'undefined') ? cosianaL10n : {};
         var startInput = document.getElementById('start_date');
         var endInput = document.getElementById('end_date');
         if (!endInput) return;
@@ -489,8 +490,8 @@
             var days = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
             var parts = [];
-            if (months > 0) parts.push(months + ' tháng');
-            if (days > 0) parts.push(days + ' ngày');
+            if (months > 0) parts.push(months + ' ' + (l10n.months || 'tháng'));
+            if (days > 0) parts.push(days + ' ' + (l10n.days || 'ngày'));
             badge.textContent = parts.length > 0 ? parts.join(' ') : '---';
         }
 
@@ -631,15 +632,15 @@
 
             // Client-side validation
             if (!periodStart || !periodEnd) {
-                cosianaToast(l10n.periodStart + ' / ' + l10n.periodEnd + ' required.', 'error');
+                cosianaToast(l10n.vPeriod || 'Please enter the billing period.', 'error');
                 return;
             }
             if (amount <= 0) {
-                cosianaToast(l10n.enterRent || 'Please enter a valid amount.', 'error');
+                cosianaToast(l10n.vAmount || 'Please enter a valid amount.', 'error');
                 return;
             }
             if (!dueDate) {
-                cosianaToast(l10n.invoiceDueDate + ' required.', 'error');
+                cosianaToast(l10n.vDueDate || 'Please enter a due date.', 'error');
                 return;
             }
 
@@ -670,13 +671,13 @@
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.textContent = l10n.createInvoiceConfirm || 'Create Invoice';
-                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                    cosianaToast(json.data && json.data.message ? json.data.message : (l10n.errorGeneric || 'Error'), 'error');
                 }
             })
             .catch(function() {
                 submitBtn.disabled = false;
                 submitBtn.textContent = l10n.createInvoiceConfirm || 'Create Invoice';
-                cosianaToast('Network error.', 'error');
+                cosianaToast(l10n.networkError || 'Network error.', 'error');
             });
         });
 
@@ -808,7 +809,7 @@
                     return;
                 }
 
-                var html = '<option value="">' + escHtmlGlobal(l10n.selectUnit || '— Select Unit —') + '</option>';
+                var html = '<option value="">' + escHtmlGlobal(l10n.selectUnitPlaceholder || '— Select Unit —') + '</option>';
                 json.data.units.forEach(function(u) {
                     html += '<option value="' + u.id + '" data-base-price="' + u.base_price + '">' + escHtmlGlobal(u.label) + '</option>';
                 });
@@ -817,7 +818,7 @@
                 submitBtn.disabled = false;
             })
             .catch(function() {
-                unitSelect.innerHTML = '<option value="">Error loading units</option>';
+                unitSelect.innerHTML = '<option value="">' + escHtmlGlobal(l10n.errorLoadingUnits || 'Error loading units.') + '</option>';
             });
 
         // When unit selected, auto-fill base_price into new_rent
@@ -901,7 +902,7 @@
                 return;
             }
             if (!effectiveDate) {
-                cosianaToast(l10n.effectiveDate + ' required.', 'error');
+                cosianaToast(l10n.vEffectiveDate || 'Please enter an effective date.', 'error');
                 return;
             }
 
@@ -930,13 +931,13 @@
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.textContent = l10n.changeUnitBtn || 'Change Unit';
-                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                    cosianaToast(json.data && json.data.message ? json.data.message : (l10n.errorGeneric || 'Error'), 'error');
                 }
             })
             .catch(function() {
                 submitBtn.disabled = false;
                 submitBtn.textContent = l10n.changeUnitBtn || 'Change Unit';
-                cosianaToast('Network error.', 'error');
+                cosianaToast(l10n.networkError || 'Network error.', 'error');
             });
         });
     }

@@ -31,7 +31,7 @@ defined('ABSPATH') || exit;
         <?php if (!empty($_GET['status'])): ?>
             <input type="hidden" name="status" value="<?php echo esc_attr(sanitize_text_field($_GET['status'])); ?>">
         <?php endif; ?>
-        <?php $listTable->search_box('Search Contracts', 'contract-search'); ?>
+        <?php $listTable->search_box(esc_html__('Search Contracts', 'cosiana-rental'), 'contract-search'); ?>
         <?php $listTable->display(); ?>
     </form>
 </div>
