@@ -12,6 +12,7 @@
         initRefund();
         initContractDuration();
         initCreateInvoice();
+        initChangeUnitModal();
     });
 
     /**
@@ -509,14 +510,22 @@
         links.forEach(function(link) {
             link.addEventListener('click', function(e) {
                 e.preventDefault();
-                var contractId = link.dataset.contractId;
-                var rentAmount = link.dataset.rentAmount || '0';
-                renderCreateInvoiceModal(contractId, rentAmount, l10n);
+                renderCreateInvoiceModal({
+                    contractId: link.dataset.contractId,
+                    rentAmount: link.dataset.rentAmount || '0',
+                    startDate: link.dataset.startDate || '',
+                    endDate: link.dataset.endDate || '',
+                }, l10n);
             });
         });
     }
 
-    function renderCreateInvoiceModal(contractId, rentAmount, l10n) {
+    function renderCreateInvoiceModal(opts, l10n) {
+        var contractId = opts.contractId;
+        var rentAmount = opts.rentAmount;
+        var contractStart = opts.startDate;
+        var contractEnd = opts.endDate;
+
         var overlay = document.createElement('div');
         overlay.className = 'cosiana-confirm-overlay';
 
@@ -534,6 +543,14 @@
         var defaultEnd = fmtDate(lastDay);
         var defaultDue = fmtDate(lastDay);
 
+        // Clamp defaults to contract range
+        if (contractStart && defaultStart < contractStart) defaultStart = contractStart;
+        if (contractEnd && defaultEnd > contractEnd) defaultEnd = contractEnd;
+        if (contractEnd && defaultDue > contractEnd) defaultDue = contractEnd;
+
+        var minAttr = contractStart ? ' min="' + escHtmlGlobal(contractStart) + '"' : '';
+        var maxAttr = contractEnd ? ' max="' + escHtmlGlobal(contractEnd) + '"' : '';
+
         var modal = document.createElement('div');
         modal.className = 'cosiana-confirm-modal cosiana-quick-pay-modal cosiana-create-invoice-modal';
         modal.innerHTML =
@@ -549,11 +566,11 @@
                 '<div class="cosiana-quick-pay__field-row">' +
                     '<div class="cosiana-quick-pay__field">' +
                         '<label>' + escHtmlGlobal(l10n.periodStart || 'Period Start') + '</label>' +
-                        '<input type="date" class="cosiana-ci__period-start" value="' + defaultStart + '">' +
+                        '<input type="date" class="cosiana-ci__period-start" value="' + defaultStart + '"' + minAttr + maxAttr + '>' +
                     '</div>' +
                     '<div class="cosiana-quick-pay__field">' +
                         '<label>' + escHtmlGlobal(l10n.periodEnd || 'Period End') + '</label>' +
-                        '<input type="date" class="cosiana-ci__period-end" value="' + defaultEnd + '">' +
+                        '<input type="date" class="cosiana-ci__period-end" value="' + defaultEnd + '"' + minAttr + maxAttr + '>' +
                     '</div>' +
                 '</div>' +
                 '<div class="cosiana-quick-pay__field">' +
@@ -562,7 +579,7 @@
                 '</div>' +
                 '<div class="cosiana-quick-pay__field">' +
                     '<label>' + escHtmlGlobal(l10n.invoiceDueDate || 'Due Date') + '</label>' +
-                    '<input type="date" class="cosiana-ci__due-date" value="' + defaultDue + '">' +
+                    '<input type="date" class="cosiana-ci__due-date" value="' + defaultDue + '"' + minAttr + '>' +
                 '</div>' +
             '</div>' +
             '<div class="cosiana-confirm__actions">' +
@@ -665,6 +682,263 @@
 
         amountInput.focus();
         amountInput.select();
+    }
+
+    /**
+     * Change Unit modal (inline on contract edit page).
+     */
+    function initChangeUnitModal() {
+        var links = document.querySelectorAll('.cosiana-change-unit-link');
+        if (!links.length) return;
+
+        var l10n = (typeof cosianaL10n !== 'undefined') ? cosianaL10n : {};
+
+        links.forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                renderChangeUnitModal({
+                    contractId:      link.dataset.contractId,
+                    currentRent:     parseInt(link.dataset.currentRent, 10) || 0,
+                    contractEndDate: link.dataset.contractEndDate || '',
+                    currentUnit:     link.dataset.currentUnit || '',
+                }, l10n);
+            });
+        });
+    }
+
+    function renderChangeUnitModal(opts, l10n) {
+        var focusedBefore = document.activeElement;
+
+        var overlay = document.createElement('div');
+        overlay.className = 'cosiana-confirm-overlay';
+
+        var today = new Date();
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+        function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function formatNumber(n) { return n.toLocaleString('vi-VN'); }
+
+        var defaultDate = fmtDate(today);
+
+        var modal = document.createElement('div');
+        modal.className = 'cosiana-confirm-modal cosiana-quick-pay-modal cosiana-change-unit-modal';
+        modal.innerHTML =
+            '<div class="cosiana-confirm__title">' + escHtmlGlobal(l10n.changeUnitTitle || 'Change Unit') + '</div>' +
+            '<div class="cosiana-quick-pay__info">' +
+                '<span>' + escHtmlGlobal(l10n.currentUnit || 'Current unit') + ':</span> ' +
+                '<strong>' + escHtmlGlobal(opts.currentUnit) + '</strong>' +
+                ' &mdash; ' +
+                '<span>' + escHtmlGlobal(l10n.currentRent || 'Current rent') + ':</span> ' +
+                '<strong>' + formatNumber(opts.currentRent) + ' VND</strong>' +
+            '</div>' +
+            '<div class="cosiana-quick-pay__form">' +
+                '<div class="cosiana-quick-pay__field">' +
+                    '<label>' + escHtmlGlobal(l10n.newUnit || 'New Unit') + '</label>' +
+                    '<select class="cosiana-cu__unit-select" disabled>' +
+                        '<option value="">' + escHtmlGlobal(l10n.loadingUnits || 'Loading…') + '</option>' +
+                    '</select>' +
+                '</div>' +
+                '<div class="cosiana-quick-pay__field-row">' +
+                    '<div class="cosiana-quick-pay__field">' +
+                        '<label>' + escHtmlGlobal(l10n.newRent || 'New Rent Amount (VND)') + '</label>' +
+                        '<input type="number" class="cosiana-cu__new-rent" value="" min="1">' +
+                    '</div>' +
+                    '<div class="cosiana-quick-pay__field">' +
+                        '<label>' + escHtmlGlobal(l10n.effectiveDate || 'Effective Date') + '</label>' +
+                        '<input type="date" class="cosiana-cu__effective-date" value="' + defaultDate + '">' +
+                    '</div>' +
+                '</div>' +
+                '<div class="cosiana-quick-pay__field">' +
+                    '<label>' + escHtmlGlobal(l10n.priceDifference || 'Price Difference') + '</label>' +
+                    '<div class="cosiana-cu__price-diff" style="font-weight:600;font-size:14px;">&mdash;</div>' +
+                '</div>' +
+                '<div class="cosiana-cu__preview-box cosiana-preview-box" style="display:none;">' +
+                    '<h4 style="margin:0 0 8px;">' + escHtmlGlobal(l10n.adjustmentPreview || 'Adjustment Invoice Preview') + '</h4>' +
+                    '<table class="widefat" style="margin:0;">' +
+                        '<tr><th>' + escHtmlGlobal(l10n.remainingDays || 'Remaining days') + '</th><td class="cosiana-cu__preview-days">&mdash;</td></tr>' +
+                        '<tr><th>' + escHtmlGlobal(l10n.periodStart || 'Period') + '</th><td class="cosiana-cu__preview-period">&mdash;</td></tr>' +
+                        '<tr><th>' + escHtmlGlobal(l10n.proratedAmount || 'Prorated amount') + '</th><td class="cosiana-cu__preview-amount">&mdash;</td></tr>' +
+                    '</table>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cosiana-confirm__actions">' +
+                '<button class="button cosiana-confirm__cancel">' + escHtmlGlobal(l10n.cancelText || 'Cancel') + '</button>' +
+                '<button class="button button-primary cosiana-cu__submit" disabled>' + escHtmlGlobal(l10n.changeUnitBtn || 'Change Unit') + '</button>' +
+            '</div>';
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function() { overlay.classList.add('cosiana-confirm-overlay--open'); });
+
+        // Elements
+        var unitSelect   = modal.querySelector('.cosiana-cu__unit-select');
+        var newRentInput = modal.querySelector('.cosiana-cu__new-rent');
+        var dateInput    = modal.querySelector('.cosiana-cu__effective-date');
+        var diffDisplay  = modal.querySelector('.cosiana-cu__price-diff');
+        var previewBox   = modal.querySelector('.cosiana-cu__preview-box');
+        var previewDays  = modal.querySelector('.cosiana-cu__preview-days');
+        var previewPeriod = modal.querySelector('.cosiana-cu__preview-period');
+        var previewAmount = modal.querySelector('.cosiana-cu__preview-amount');
+        var submitBtn    = modal.querySelector('.cosiana-cu__submit');
+
+        // Close helpers
+        function close() {
+            overlay.classList.remove('cosiana-confirm-overlay--open');
+            setTimeout(function() {
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                if (focusedBefore && focusedBefore.focus) focusedBefore.focus();
+            }, 200);
+            document.removeEventListener('keydown', onKey);
+        }
+
+        function onKey(e) { if (e.key === 'Escape') close(); }
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+        modal.querySelector('.cosiana-confirm__cancel').addEventListener('click', close);
+
+        // Load available units via AJAX
+        var url = (l10n.ajaxUrl || '/wp-admin/admin-ajax.php') +
+            '?action=cosiana_available_units&_nonce=' + encodeURIComponent(l10n.changeUnitNonce || '') +
+            '&contract_id=' + encodeURIComponent(opts.contractId);
+
+        fetch(url, { credentials: 'same-origin' })
+            .then(function(res) { return res.json(); })
+            .then(function(json) {
+                if (!json.success || !json.data.units.length) {
+                    unitSelect.innerHTML = '<option value="">' + escHtmlGlobal(l10n.noUnitsAvailable || 'No available units.') + '</option>';
+                    return;
+                }
+
+                var html = '<option value="">' + escHtmlGlobal(l10n.selectUnit || '— Select Unit —') + '</option>';
+                json.data.units.forEach(function(u) {
+                    html += '<option value="' + u.id + '" data-base-price="' + u.base_price + '">' + escHtmlGlobal(u.label) + '</option>';
+                });
+                unitSelect.innerHTML = html;
+                unitSelect.disabled = false;
+                submitBtn.disabled = false;
+            })
+            .catch(function() {
+                unitSelect.innerHTML = '<option value="">Error loading units</option>';
+            });
+
+        // When unit selected, auto-fill base_price into new_rent
+        unitSelect.addEventListener('change', function() {
+            var opt = unitSelect.options[unitSelect.selectedIndex];
+            var basePrice = opt ? opt.dataset.basePrice : '';
+            if (basePrice) {
+                newRentInput.value = basePrice;
+            }
+            updateCalculator();
+        });
+
+        newRentInput.addEventListener('input', updateCalculator);
+        dateInput.addEventListener('change', updateCalculator);
+
+        // Calculator: price diff + prorated preview
+        function updateCalculator() {
+            var newRent = parseInt(newRentInput.value, 10) || 0;
+            var diff = newRent - opts.currentRent;
+
+            // Price diff display
+            if (diff === 0 || !newRent) {
+                diffDisplay.textContent = newRent ? '0 VND' : '—';
+                diffDisplay.style.color = '#787c82';
+            } else if (diff > 0) {
+                diffDisplay.textContent = '+' + formatNumber(diff) + ' VND';
+                diffDisplay.style.color = '#d63638';
+            } else {
+                diffDisplay.textContent = formatNumber(diff) + ' VND';
+                diffDisplay.style.color = '#00a32a';
+            }
+
+            // Prorated preview
+            var effectiveDate = dateInput.value;
+            if (!effectiveDate || !opts.contractEndDate || diff === 0) {
+                previewBox.style.display = 'none';
+                return;
+            }
+
+            var start = new Date(effectiveDate);
+            var end = new Date(opts.contractEndDate);
+
+            // Period end = min(end-of-month, contract end)
+            var endOfMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+            var periodEnd = endOfMonth < end ? endOfMonth : end;
+
+            if (isNaN(start.getTime()) || isNaN(periodEnd.getTime()) || start >= periodEnd) {
+                previewBox.style.display = 'none';
+                return;
+            }
+
+            var msPerDay = 86400000;
+            var remainingDays = Math.round((periodEnd - start) / msPerDay) + 1;
+            var proratedAmount = Math.round(Math.abs(diff) * remainingDays / 30);
+
+            previewBox.style.display = 'block';
+            previewDays.textContent = remainingDays + (remainingDays === 1 ? ' day' : ' days');
+            previewPeriod.textContent = effectiveDate + ' — ' + fmtDate(periodEnd);
+
+            if (diff > 0) {
+                previewAmount.textContent = '+' + formatNumber(proratedAmount) + ' VND';
+                previewAmount.style.color = '#d63638';
+            } else {
+                previewAmount.textContent = '-' + formatNumber(proratedAmount) + ' VND';
+                previewAmount.style.color = '#00a32a';
+            }
+        }
+
+        // Submit
+        submitBtn.addEventListener('click', function() {
+            var toUnitId = unitSelect.value;
+            var newRent = parseInt(newRentInput.value, 10) || 0;
+            var effectiveDate = dateInput.value;
+
+            if (!toUnitId) {
+                cosianaToast(l10n.selectUnit || 'Please select a unit.', 'error');
+                return;
+            }
+            if (newRent <= 0) {
+                cosianaToast(l10n.vRent || 'Please enter a valid rent amount.', 'error');
+                return;
+            }
+            if (!effectiveDate) {
+                cosianaToast(l10n.effectiveDate + ' required.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = l10n.processing || 'Processing…';
+
+            var formData = new FormData();
+            formData.append('action', 'cosiana_change_unit');
+            formData.append('_nonce', l10n.changeUnitNonce || '');
+            formData.append('contract_id', opts.contractId);
+            formData.append('to_unit_id', toUnitId);
+            formData.append('new_rent', newRent);
+            formData.append('effective_date', effectiveDate);
+
+            fetch(l10n.ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData,
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(json) {
+                if (json.success) {
+                    close();
+                    cosianaToast(json.data.message || l10n.changeUnitSuccess || 'Unit changed.', 'success');
+                    setTimeout(function() { window.location.reload(); }, 800);
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = l10n.changeUnitBtn || 'Change Unit';
+                    cosianaToast(json.data && json.data.message ? json.data.message : 'Error', 'error');
+                }
+            })
+            .catch(function() {
+                submitBtn.disabled = false;
+                submitBtn.textContent = l10n.changeUnitBtn || 'Change Unit';
+                cosianaToast('Network error.', 'error');
+            });
+        });
     }
 
 })();
