@@ -15,6 +15,7 @@ use Cosiana\Repositories\TenantRepository;
 use Cosiana\Repositories\TransferRepository;
 use Cosiana\Repositories\UnitRepository;
 use Cosiana\Services\ContractService;
+use Cosiana\Services\AuditLogService;
 use Cosiana\Services\LedgerService;
 use Cosiana\UseCases\ContractLifecycleManager;
 use Cosiana\UseCases\RefundManager;
@@ -32,6 +33,7 @@ class ContractController extends AbstractController
         private readonly InvoiceRepository $invoiceRepo,
         private readonly LedgerService $ledgerService,
         private readonly RefundManager $refundManager,
+        private readonly AuditLogService $auditLogService,
     ) {
     }
 
@@ -188,6 +190,7 @@ class ContractController extends AbstractController
             'balance'              => $balance,
             'invoiceCounts'        => $invoiceCounts,
             'depositInvoice'       => $depositInvoice,
+            'activityHistory'      => $this->auditLogService->findByEntity('contract', $id),
         ]);
     }
 

@@ -21,6 +21,7 @@
  *   $balance       (int|null)     - Ledger balance (edit only)
  *   $invoiceCounts (array|null)   - Invoice counts by status (edit only)
  *   $depositInvoice (array|null) - Deposit invoice awaiting payment (booking status, edit only)
+ *   $activityHistory (array|null) - Audit log entries for this contract (edit only)
  *
  * @package Cosiana\Rental
  */
@@ -252,6 +253,69 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                                     &nbsp;
                                     <span style="color: <?php echo esc_attr($diffColor); ?>; font-weight: 600;">
                                         (<?php echo esc_html($diffFormatted); ?>)
+                                    </span>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php // ── Activity History ── ?>
+            <?php
+            $activityHistory = $activityHistory ?? [];
+            $activityMax = 20;
+            $activitySlice = array_slice($activityHistory, 0, $activityMax);
+            if (!empty($activitySlice)):
+            ?>
+            <div class="cosiana-panel">
+                <div class="cosiana-panel-header">
+                    <h2><?php esc_html_e('Activity History', 'cosiana-rental'); ?></h2>
+                    <?php if (count($activityHistory) > $activityMax): ?>
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=cosiana-rental-audit-logs&entity=contract&entity_id=' . (int) ($item['id'] ?? 0))); ?>" class="cosiana-panel-link">
+                            <?php esc_html_e('View All', 'cosiana-rental'); ?>
+                            <span class="dashicons dashicons-arrow-right-alt2"></span>
+                        </a>
+                    <?php endif; ?>
+                </div>
+                <div class="cosiana-panel-body">
+                    <div class="cosiana-timeline">
+                        <?php
+                        $actionLabels = [
+                            'created'              => __('Created', 'cosiana-rental'),
+                            'updated'              => __('Updated', 'cosiana-rental'),
+                            'activated'            => __('Activated', 'cosiana-rental'),
+                            'terminated'           => __('Terminated', 'cosiana-rental'),
+                            'expired'              => __('Expired', 'cosiana-rental'),
+                            'unit_changed'         => __('Unit Changed', 'cosiana-rental'),
+                            'booking_created'      => __('Booking Created', 'cosiana-rental'),
+                            'overpayment_to_credit' => __('Overpayment Credited', 'cosiana-rental'),
+                            'deleted'              => __('Deleted', 'cosiana-rental'),
+                        ];
+                        ?>
+                        <?php foreach ($activitySlice as $log): ?>
+                            <?php
+                            $logAction   = (string) ($log['action'] ?? '');
+                            $logUserId   = (int) ($log['user_id'] ?? 0);
+                            $logTime     = (string) ($log['created_at'] ?? '');
+                            $logLabel    = $actionLabels[$logAction] ?? ucfirst(str_replace('_', ' ', $logAction));
+
+                            if ($logUserId === 0) {
+                                $logUserName = __('System', 'cosiana-rental');
+                            } else {
+                                $logUser     = get_userdata($logUserId);
+                                $logUserName = $logUser ? $logUser->display_name : sprintf('#%d', $logUserId);
+                            }
+                            ?>
+                            <div class="cosiana-timeline-item">
+                                <div class="cosiana-timeline-date">
+                                    <?php echo esc_html(wp_date('d/m/Y H:i', strtotime($logTime))); ?>
+                                </div>
+                                <div class="cosiana-timeline-body">
+                                    <strong><?php echo esc_html($logLabel); ?></strong>
+                                    <span style="color:#787c82; font-size:12px;">
+                                        &mdash; <?php echo esc_html($logUserName); ?>
                                     </span>
                                 </div>
                             </div>
