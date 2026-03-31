@@ -158,7 +158,6 @@ class ContractController extends AbstractController
         }
 
         $balance = $totalInvoiced - $totalPaid - $totalDepositApplied;
-        $recentInvoices = array_slice($invoices, 0, 5);
 
         // Enriched transfers with unit codes.
         $transfers = $this->transferRepo->findByContractId($id);
@@ -182,7 +181,7 @@ class ContractController extends AbstractController
             'tenants'       => $this->getTenantOptions(),
             'transfers'     => $transfers,
             'slug'          => $this->getSlug(),
-            'invoices'             => $recentInvoices,
+            'invoices'             => $invoices,
             'totalInvoiced'        => $totalInvoiced,
             'totalPaid'            => $totalPaid,
             'totalDepositApplied'  => $totalDepositApplied,
@@ -453,6 +452,10 @@ class ContractController extends AbstractController
                 continue;
             }
 
+            if ($this->repository->hasActiveContract($unitId)) {
+                continue;
+            }
+
             $roomType = $this->roomTypeRepo->find((int) $row['room_type_id']);
             $typeName  = $roomType['name'] ?? '';
             $basePrice = isset($roomType['base_price']) ? number_format((int) $roomType['base_price']) : '0';
@@ -505,6 +508,86 @@ class ContractController extends AbstractController
                 'refunded'  => $result['refunded'],
                 'remaining' => $result['remaining'],
             ]);
+        } catch (BusinessException $e) {
+            wp_send_json_error(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * AJAX: Return available units (excluding the contract's current unit).
+     */
+    public function ajaxAvailableUnits(): void
+    {
+        check_ajax_referer('cosiana_change_unit', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $contractId = (int) ($_GET['contract_id'] ?? 0);
+        $contract = $this->repository->find($contractId);
+
+        if ($contract === null) {
+            wp_send_json_error(['message' => __('Contract not found.', 'cosiana-rental')], 404);
+        }
+
+        $currentUnitId = (int) $contract['unit_id'];
+        $rows = $this->unitRepo->all(['orderby' => 'code', 'order' => 'ASC']);
+
+        $units = [];
+        foreach ($rows as $row) {
+            $unitId = (int) $row['id'];
+            if ($unitId === $currentUnitId) {
+                continue;
+            }
+
+            if ($this->repository->hasActiveContract($unitId)) {
+                continue;
+            }
+
+            $roomType = $this->roomTypeRepo->find((int) $row['room_type_id']);
+            $typeName  = $roomType['name'] ?? '';
+            $basePrice = (int) ($roomType['base_price'] ?? 0);
+
+            $units[] = [
+                'id'         => $unitId,
+                'label'      => sprintf('%s — %s (%s VND)', $row['code'], $typeName, number_format($basePrice)),
+                'base_price' => $basePrice,
+            ];
+        }
+
+        wp_send_json_success(['units' => $units]);
+    }
+
+    /**
+     * AJAX: Process unit change on an active contract.
+     */
+    public function ajaxChangeUnit(): void
+    {
+        check_ajax_referer('cosiana_change_unit', '_nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'cosiana-rental')], 403);
+        }
+
+        $contractId    = (int) ($_POST['contract_id'] ?? 0);
+        $toUnitId      = (int) ($_POST['to_unit_id'] ?? 0);
+        $newRent       = (int) ($_POST['new_rent'] ?? 0);
+        $effectiveDate = sanitize_text_field($_POST['effective_date'] ?? '');
+
+        try {
+            $this->useCase->changeUnit($contractId, [
+                'to_unit_id'     => $toUnitId,
+                'new_rent'       => $newRent,
+                'effective_date' => $effectiveDate,
+            ]);
+
+            wp_send_json_success([
+                'message' => __('Unit changed successfully.', 'cosiana-rental'),
+            ]);
+        } catch (ValidationException $e) {
+            $errors = $this->flattenErrors($e->getErrors());
+            wp_send_json_error(['message' => implode(' ', $errors)], 422);
         } catch (BusinessException $e) {
             wp_send_json_error(['message' => $e->getMessage()], 422);
         }
