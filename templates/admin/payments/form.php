@@ -96,6 +96,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             $options  = [
                 'cash'          => __('Cash', 'cosiana-rental'),
                 'bank_transfer' => __('Bank Transfer', 'cosiana-rental'),
+                'vnpay'         => __('VNPay', 'cosiana-rental'),
             ];
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
@@ -125,10 +126,7 @@ $isLocked   = $isEdit && in_array($itemStatus, ['verified', 'rejected'], true);
             ?>
         </table>
 
-        <?php
-        $entityLabel = __('Payment', 'cosiana-rental');
-        submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel)));
-        ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 
     <?php if (!$isEdit): ?>

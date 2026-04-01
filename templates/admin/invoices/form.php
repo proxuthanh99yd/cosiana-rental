@@ -155,13 +155,50 @@ defined('ABSPATH') || exit;
                         ?>
                     </td>
                 </tr>
+
+                <?php
+                // VNPay payment link — only show for payable invoices when gateway is configured
+                $vnpayStatus = (string) ($item['status'] ?? '');
+                $vnpayConfigured = \Cosiana\Gateway\VnpayConfig::fromConstants()->isConfigured();
+                if ($vnpayConfigured && in_array($vnpayStatus, ['pending', 'partial'], true)):
+                    $remaining = (int) ($item['total_amount'] ?? 0)
+                        - (int) ($item['paid_amount'] ?? 0)
+                        - (int) ($item['deposit_applied_amount'] ?? 0);
+                ?>
+                <tr class="form-field">
+                    <th scope="row">
+                        <label><?php esc_html_e('VNPay', 'cosiana-rental'); ?></label>
+                    </th>
+                    <td>
+                        <button type="button" class="button button-primary" id="cosiana-vnpay-create-link">
+                            <?php esc_html_e('Create Payment Link', 'cosiana-rental'); ?>
+                        </button>
+                        <span class="spinner" id="cosiana-vnpay-spinner" style="float:none;"></span>
+
+                        <div id="cosiana-vnpay-result" style="display:none; margin-top: 10px;">
+                            <p class="description">
+                                <?php esc_html_e('Remaining:', 'cosiana-rental'); ?>
+                                <strong><?php echo esc_html(number_format($remaining) . ' VND'); ?></strong>
+                            </p>
+                            <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+                                <input type="text" id="cosiana-vnpay-url" readonly class="regular-text" style="flex:1; max-width:500px;" />
+                                <button type="button" class="button" id="cosiana-vnpay-copy">
+                                    <?php esc_html_e('Copy', 'cosiana-rental'); ?>
+                                </button>
+                            </div>
+                            <p class="description" style="margin-top:4px;">
+                                <span id="cosiana-vnpay-txn-ref"></span>
+                            </p>
+                        </div>
+
+                        <div id="cosiana-vnpay-error" style="display:none; margin-top:8px; color:#d63638;"></div>
+                    </td>
+                </tr>
+                <?php endif; ?>
             <?php endif; ?>
         </table>
 
-        <?php
-        $entityLabel = __('Invoice', 'cosiana-rental');
-        submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel)));
-        ?>
+        <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($label)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($label))); ?>
     </form>
 
     <?php if (!$isEdit): ?>
@@ -263,6 +300,73 @@ defined('ABSPATH') || exit;
             var d = document.createElement('div');
             d.appendChild(document.createTextNode(s || ''));
             return d.innerHTML;
+        }
+    })();
+    </script>
+    <?php endif; ?>
+
+    <?php if ($isEdit): ?>
+    <script>
+    (function() {
+        var btn = document.getElementById('cosiana-vnpay-create-link');
+        if (!btn) return;
+
+        var spinner = document.getElementById('cosiana-vnpay-spinner');
+        var resultBox = document.getElementById('cosiana-vnpay-result');
+        var urlInput = document.getElementById('cosiana-vnpay-url');
+        var txnRefSpan = document.getElementById('cosiana-vnpay-txn-ref');
+        var copyBtn = document.getElementById('cosiana-vnpay-copy');
+        var errorBox = document.getElementById('cosiana-vnpay-error');
+        var l10n = (typeof cosianaL10n !== 'undefined') ? cosianaL10n : {};
+
+        btn.addEventListener('click', function() {
+            btn.disabled = true;
+            spinner.classList.add('is-active');
+            errorBox.style.display = 'none';
+            resultBox.style.display = 'none';
+
+            var formData = new FormData();
+            formData.append('action', 'cosiana_vnpay_create_link');
+            formData.append('_nonce', l10n.vnpayNonce || '');
+            formData.append('invoice_id', <?php echo (int) ($item['id'] ?? 0); ?>);
+
+            fetch(l10n.ajaxUrl || '', {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData,
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(json) {
+                spinner.classList.remove('is-active');
+                btn.disabled = false;
+
+                if (json.success && json.data) {
+                    urlInput.value = json.data.url;
+                    txnRefSpan.textContent = 'Ref: ' + json.data.txn_ref;
+                    resultBox.style.display = '';
+                } else {
+                    errorBox.textContent = (json.data && json.data.message) || 'Error';
+                    errorBox.style.display = '';
+                }
+            })
+            .catch(function() {
+                spinner.classList.remove('is-active');
+                btn.disabled = false;
+                errorBox.textContent = l10n.networkError || 'Network error.';
+                errorBox.style.display = '';
+            });
+        });
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function() {
+                urlInput.select();
+                urlInput.setSelectionRange(0, 99999);
+                navigator.clipboard.writeText(urlInput.value).then(function() {
+                    var orig = copyBtn.textContent;
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(function() { copyBtn.textContent = orig; }, 2000);
+                });
+            });
         }
     })();
     </script>

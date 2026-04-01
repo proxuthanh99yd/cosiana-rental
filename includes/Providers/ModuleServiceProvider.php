@@ -15,8 +15,10 @@ use Cosiana\Admin\Controllers\PropertyController;
 use Cosiana\Admin\Controllers\ReservationController;
 use Cosiana\Admin\Controllers\RoomTypeController;
 use Cosiana\Admin\Controllers\SeederController;
+use Cosiana\Admin\Controllers\SettingsController;
 use Cosiana\Admin\Controllers\TenantController;
 use Cosiana\Admin\Controllers\UnitController;
+use Cosiana\Admin\Controllers\VnpayController;
 use Cosiana\Core\Database\TransactionManager;
 use Cosiana\Core\Events\EventDispatcherInterface;
 use Cosiana\Core\Events\SyncEventDispatcher;
@@ -25,22 +27,27 @@ use Cosiana\Core\ServiceProvider;
 use Cosiana\Domain\Policies\ContractPolicy;
 use Cosiana\Domain\Policies\PaymentPolicy;
 use Cosiana\Domain\Policies\UnitAvailabilityPolicy;
+use Cosiana\Gateway\VnpayConfig;
+use Cosiana\Gateway\VnpayGateway;
 use Cosiana\Repositories\AuditLogRepository;
 use Cosiana\Repositories\ContractRepository;
 use Cosiana\Repositories\InvoiceRepository;
 use Cosiana\Repositories\LedgerRepository;
 use Cosiana\Repositories\PaymentRepository;
 use Cosiana\Repositories\PropertyRepository;
+use Cosiana\Repositories\ReminderLogRepository;
 use Cosiana\Repositories\ReservationRepository;
 use Cosiana\Repositories\RoomTypeRepository;
 use Cosiana\Repositories\TenantRepository;
 use Cosiana\Repositories\TransferRepository;
 use Cosiana\Repositories\UnitRepository;
+use Cosiana\Repositories\VnpayTransactionRepository;
 use Cosiana\Services\AuditLogService;
 use Cosiana\Services\BookingService;
 use Cosiana\Services\ContractService;
 use Cosiana\Services\InvoiceService;
 use Cosiana\Services\LedgerService;
+use Cosiana\Services\NotificationService;
 use Cosiana\Services\PaymentService;
 use Cosiana\Services\PropertyService;
 use Cosiana\Services\ReservationService;
@@ -93,6 +100,8 @@ class ModuleServiceProvider extends ServiceProvider
             LedgerRepository::class,
             TransferRepository::class,
             AuditLogRepository::class,
+            ReminderLogRepository::class,
+            VnpayTransactionRepository::class,
         ];
 
         foreach ($repos as $repoClass) {
@@ -202,6 +211,24 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(AuditLogService::class),
             );
         });
+
+        $this->container->singleton(NotificationService::class, function ($c) {
+            return new NotificationService(
+                $c->make(Logger::class),
+            );
+        });
+
+        $this->container->singleton(VnpayGateway::class, function ($c) {
+            return new VnpayGateway(
+                $c->make(VnpayConfig::class),
+                $c->make(VnpayTransactionRepository::class),
+                $c->make(PaymentService::class),
+                $c->make(PaymentVerifierManager::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(AuditLogService::class),
+                $c->make(Logger::class),
+            );
+        });
     }
 
     private function registerInfrastructure(): void
@@ -211,6 +238,11 @@ class ModuleServiceProvider extends ServiceProvider
             return new SyncEventDispatcher(
                 $c->make(TransactionManager::class),
             );
+        });
+
+        // VNPay config (reads from wp-config.php constants)
+        $this->container->singleton(VnpayConfig::class, function () {
+            return VnpayConfig::fromConstants();
         });
 
         // Domain policies
@@ -393,8 +425,10 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(TransferRepository::class),
                 $c->make(RoomTypeRepository::class),
                 $c->make(InvoiceRepository::class),
+                $c->make(PaymentRepository::class),
                 $c->make(LedgerService::class),
                 $c->make(RefundManager::class),
+                $c->make(AuditLogService::class),
             );
         });
 
@@ -439,6 +473,16 @@ class ModuleServiceProvider extends ServiceProvider
         // Dev-only controller (no dependencies)
         $this->container->singleton(SeederController::class, function () {
             return new SeederController();
+        });
+
+        $this->container->singleton(SettingsController::class, function () {
+            return new SettingsController();
+        });
+
+        $this->container->singleton(VnpayController::class, function ($c) {
+            return new VnpayController(
+                $c->make(VnpayGateway::class),
+            );
         });
     }
 }

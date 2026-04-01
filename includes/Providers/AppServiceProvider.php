@@ -14,12 +14,15 @@ use Cosiana\Admin\Controllers\PaymentController;
 use Cosiana\Admin\Controllers\PropertyController;
 use Cosiana\Admin\Controllers\ReservationController;
 use Cosiana\Admin\Controllers\RoomTypeController;
+use Cosiana\Admin\Controllers\SettingsController;
 use Cosiana\Admin\Controllers\TenantController;
 use Cosiana\Admin\Controllers\SeederController;
 use Cosiana\Admin\Controllers\UnitController;
+use Cosiana\Admin\Controllers\VnpayController;
 use Cosiana\Core\Http\Router;
 use Cosiana\Core\Logging\Logger;
 use Cosiana\Core\ServiceProvider;
+use Cosiana\Gateway\VnpayEndpoints;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -118,6 +121,11 @@ class AppServiceProvider extends ServiceProvider
                 'slug'       => 'cosiana-rental-audit-logs',
                 'title'      => __('Audit Logs', 'cosiana-rental'),
                 'controller' => AuditLogController::class,
+            ],
+            [
+                'slug'       => 'cosiana-rental-settings',
+                'title'      => __('Settings', 'cosiana-rental'),
+                'controller' => SettingsController::class,
             ],
         ];
 
@@ -228,6 +236,17 @@ class AppServiceProvider extends ServiceProvider
             $controller->ajaxChangeUnit();
         });
 
+        // VNPay AJAX hooks
+        add_action('wp_ajax_cosiana_vnpay_create_link', function (): void {
+            /** @var VnpayController $controller */
+            $controller = $this->container->make(VnpayController::class);
+            $controller->ajaxCreatePaymentLink();
+        });
+
+        // VNPay public endpoints (IPN + Return URL)
+        $vnpayEndpoints = new VnpayEndpoints($this->container);
+        $vnpayEndpoints->register();
+
         // Enqueue admin assets — shared CSS on all admin pages (menu separators),
         // module CSS/JS conditionally per page.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
@@ -264,6 +283,7 @@ class AppServiceProvider extends ServiceProvider
                 'calendarNonce'    => wp_create_nonce('cosiana_calendar_nonce'),
                 'quickPayNonce'    => wp_create_nonce('cosiana_quick_pay'),
                 'refundNonce'      => wp_create_nonce('cosiana_refund'),
+                'vnpayNonce'       => wp_create_nonce('cosiana_vnpay'),
                 'invoiceFormNonce' => wp_create_nonce('cosiana_invoice_form'),
                 'noResults'        => __('No results found.', 'cosiana-rental'),
                 'searching'        => __('Searching...', 'cosiana-rental'),

@@ -46,7 +46,7 @@ class PaymentService
         $validator = new Validator([
             'invoice_id'      => [new RequiredRule(), new NumericRule(min: 1)],
             'amount'          => [new RequiredRule(), new NumericRule(min: 1)],
-            'method'          => [new RequiredRule(), new InArrayRule(['cash', 'bank_transfer'])],
+            'method'          => [new RequiredRule(), new InArrayRule(['cash', 'bank_transfer', 'vnpay'])],
             'transaction_ref' => [],
             'idempotency_key' => [],
         ]);
@@ -191,7 +191,7 @@ class PaymentService
         $validator = new Validator([
             'invoice_id'      => [new RequiredRule(), new NumericRule(min: 1)],
             'amount'          => [new RequiredRule(), new NumericRule(min: 1)],
-            'method'          => [new RequiredRule(), new InArrayRule(['cash', 'bank_transfer'])],
+            'method'          => [new RequiredRule(), new InArrayRule(['cash', 'bank_transfer', 'vnpay'])],
             'transaction_ref' => [],
             'idempotency_key' => [],
         ]);

@@ -9,12 +9,18 @@ use Cosiana\Core\ServiceProvider;
 use Cosiana\Cron\ContractExpiryJob;
 use Cosiana\Cron\CronScheduler;
 use Cosiana\Cron\ExpireHoldingJob;
+use Cosiana\Cron\ExpireVnpayTransactionsJob;
+use Cosiana\Cron\InvoiceDueReminderJob;
 use Cosiana\Cron\MarkOverdueJob;
 use Cosiana\Repositories\ContractRepository;
+use Cosiana\Repositories\InvoiceRepository;
+use Cosiana\Repositories\ReminderLogRepository;
 use Cosiana\Repositories\ReservationRepository;
-use Cosiana\Repositories\UnitRepository;
+use Cosiana\Repositories\VnpayTransactionRepository;
 use Cosiana\UseCases\ContractLifecycleManager;
 use Cosiana\UseCases\InvoiceGenerator;
+use Cosiana\Services\AuditLogService;
+use Cosiana\Services\NotificationService;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -35,7 +41,7 @@ class EventServiceProvider extends ServiceProvider
      *
      * Event listeners for ContractCreated, ContractTerminated, ContractExpired,
      * PaymentVerified, and InvoiceOverdue are dispatched via the EventDispatcher
-     * but their side effects (unit status changes, ledger entries) are already
+     * but their side effects (ledger entries) are already
      * handled in the service layer. Listeners can be added here in the future
      * for cross-cutting concerns like email notifications or webhooks.
      */
@@ -67,7 +73,27 @@ class EventServiceProvider extends ServiceProvider
         $cron->register('cosiana_rental_expire_holdings', function () {
             $job = new ExpireHoldingJob(
                 $this->container->make(ReservationRepository::class),
-                $this->container->make(UnitRepository::class),
+                $this->container->make(Logger::class),
+            );
+            $job();
+        }, 'hourly');
+
+        // Send invoice due date reminders — daily
+        $cron->register('cosiana_rental_invoice_due_reminder', function () {
+            $job = new InvoiceDueReminderJob(
+                $this->container->make(InvoiceRepository::class),
+                $this->container->make(ReminderLogRepository::class),
+                $this->container->make(NotificationService::class),
+                $this->container->make(AuditLogService::class),
+                $this->container->make(Logger::class),
+            );
+            $job();
+        }, 'daily');
+
+        // Expire pending VNPay transactions past their expiry time — hourly
+        $cron->register('cosiana_rental_expire_vnpay_txn', function () {
+            $job = new ExpireVnpayTransactionsJob(
+                $this->container->make(VnpayTransactionRepository::class),
                 $this->container->make(Logger::class),
             );
             $job();
