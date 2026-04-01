@@ -7,8 +7,11 @@
 *_ARCHITECTURE*.md
 *_REFERENCE*.md
 *_FINDINGS*.md
+*_FINDINGS*.txt
 *_EXAMPLES*.md
 *_DIAGRAM*.txt
+*_README.md
+!README.md
 RESEARCH_REPORT.md
 test-payment.md
 cosiana-rental-luong-hoat-dong.md
