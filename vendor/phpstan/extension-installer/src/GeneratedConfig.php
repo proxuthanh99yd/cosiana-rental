@@ -10,6 +10,20 @@ final class GeneratedConfig
 {
 
 	public const EXTENSIONS = array (
+  'composer/pcre' => 
+  array (
+    'install_path' => '/Users/taamlee/Local Sites/cosiana/app/public/wp-content/plugins/cosiana-rental/vendor/composer/pcre',
+    'relative_install_path' => '../../../composer/pcre',
+    'extra' => 
+    array (
+      'includes' => 
+      array (
+        0 => 'extension.neon',
+      ),
+    ),
+    'version' => '3.3.2',
+    'phpstanVersionConstraint' => NULL,
+  ),
   'szepeviktor/phpstan-wordpress' => 
   array (
     'install_path' => '/Users/taamlee/Local Sites/cosiana/app/public/wp-content/plugins/cosiana-rental/vendor/szepeviktor/phpstan-wordpress',
