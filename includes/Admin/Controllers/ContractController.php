@@ -10,6 +10,8 @@ use Cosiana\Core\Http\Request;
 use Cosiana\Core\Validation\ValidationException;
 use Cosiana\Repositories\ContractRepository;
 use Cosiana\Repositories\InvoiceRepository;
+use Cosiana\Repositories\PaymentRepository;
+use Cosiana\Repositories\RefundRepository;
 use Cosiana\Repositories\RoomTypeRepository;
 use Cosiana\Repositories\TenantRepository;
 use Cosiana\Repositories\TransferRepository;
@@ -31,8 +33,10 @@ class ContractController extends AbstractController
         private readonly TransferRepository $transferRepo,
         private readonly RoomTypeRepository $roomTypeRepo,
         private readonly InvoiceRepository $invoiceRepo,
+        private readonly PaymentRepository $paymentRepo,
         private readonly LedgerService $ledgerService,
         private readonly RefundManager $refundManager,
+        private readonly RefundRepository $refundRepo,
         private readonly AuditLogService $auditLogService,
     ) {
     }
@@ -190,7 +194,9 @@ class ContractController extends AbstractController
             'balance'              => $balance,
             'invoiceCounts'        => $invoiceCounts,
             'depositInvoice'       => $depositInvoice,
-            'activityHistory'      => $this->auditLogService->findByEntity('contract', $id),
+            'activityHistory'      => $this->getActivityHistory($id, $invoices),
+            'refunds'              => $this->refundRepo->findByContractId($id),
+            'vnpayPayments'        => $this->getVnpayPaymentsForContract($invoices),
         ]);
     }
 
@@ -504,18 +510,24 @@ class ContractController extends AbstractController
         $contractId = (int) ($_POST['contract_id'] ?? 0);
         $amount = (int) ($_POST['amount'] ?? 0);
         $method = sanitize_text_field($_POST['method'] ?? '');
+        $paymentId = !empty($_POST['payment_id']) ? (int) $_POST['payment_id'] : null;
+        $reason = !empty($_POST['reason']) ? sanitize_textarea_field($_POST['reason']) : null;
 
         try {
             $result = $this->refundManager->handle([
                 'contract_id' => $contractId,
                 'amount'      => $amount,
                 'method'      => $method,
+                'payment_id'  => $paymentId,
+                'reason'      => $reason,
             ]);
 
             wp_send_json_success([
-                'message'   => __('Refund processed successfully.', 'cosiana-rental'),
-                'refunded'  => $result['refunded'],
-                'remaining' => $result['remaining'],
+                'message'      => __('Refund processed successfully.', 'cosiana-rental'),
+                'refund_id'    => $result['refund_id'],
+                'refunded'     => $result['refunded'],
+                'remaining'    => $result['remaining'],
+                'vnpay_status' => $result['vnpay_status'] ?? null,
             ]);
         } catch (BusinessException $e) {
             wp_send_json_error(['message' => $e->getMessage()], 422);
@@ -600,5 +612,72 @@ class ContractController extends AbstractController
         } catch (BusinessException $e) {
             wp_send_json_error(['message' => $e->getMessage()], 422);
         }
+    }
+
+    /**
+     * Gather activity history for a contract, including related invoices and payments.
+     *
+     * @param array<int, array<string, mixed>> $invoices
+     * @return array<int, array<string, mixed>>
+     */
+    private function getActivityHistory(int $contractId, array $invoices): array
+    {
+        $invoiceIds = array_map(fn(array $inv) => (int) $inv['id'], $invoices);
+
+        $paymentIds = [];
+        foreach ($invoiceIds as $invoiceId) {
+            $payments = $this->paymentRepo->findByInvoiceId($invoiceId);
+            foreach ($payments as $payment) {
+                $paymentIds[] = (int) $payment['id'];
+            }
+        }
+
+        $groups = [
+            ['entity' => 'contract', 'ids' => [$contractId]],
+        ];
+
+        if (!empty($invoiceIds)) {
+            $groups[] = ['entity' => 'invoice', 'ids' => $invoiceIds];
+        }
+
+        if (!empty($paymentIds)) {
+            $groups[] = ['entity' => 'payment', 'ids' => $paymentIds];
+        }
+
+        return $this->auditLogService->findByMultipleEntities($groups, 50);
+    }
+
+    /**
+     * Collect all VNPay-verified payments across invoices for refund dropdown.
+     *
+     * @param array<int, array<string, mixed>> $invoices
+     * @return array<int, array<string, mixed>>
+     */
+    private function getVnpayPaymentsForContract(array $invoices): array
+    {
+        $vnpayPayments = [];
+
+        foreach ($invoices as $invoice) {
+            $payments = $this->paymentRepo->findByInvoiceId((int) ($invoice['id'] ?? 0));
+
+            foreach ($payments as $payment) {
+                if (
+                    (string) ($payment['method'] ?? '') === 'vnpay'
+                    && (string) ($payment['status'] ?? '') === 'verified'
+                ) {
+                    $alreadyRefunded = $this->refundRepo->getRefundedAmountByPayment((int) $payment['id']);
+                    $remaining = (int) $payment['amount'] - $alreadyRefunded;
+
+                    if ($remaining > 0) {
+                        $payment['invoice_no'] = $invoice['invoice_no'] ?? '';
+                        $payment['refunded_amount'] = $alreadyRefunded;
+                        $payment['refundable_amount'] = $remaining;
+                        $vnpayPayments[] = $payment;
+                    }
+                }
+            }
+        }
+
+        return $vnpayPayments;
     }
 }

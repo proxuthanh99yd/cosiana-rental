@@ -7,6 +7,8 @@ namespace Cosiana\Gateway;
 use Cosiana\Core\Exceptions\BusinessException;
 use Cosiana\Core\Logging\Logger;
 use Cosiana\Repositories\InvoiceRepository;
+use Cosiana\Repositories\PaymentRepository;
+use Cosiana\Repositories\RefundRepository;
 use Cosiana\Repositories\VnpayTransactionRepository;
 use Cosiana\Services\AuditLogService;
 use Cosiana\Services\PaymentService;
@@ -21,6 +23,7 @@ class VnpayGateway
 {
     private const API_VERSION = '2.1.0';
     private const COMMAND_PAY = 'pay';
+    private const COMMAND_REFUND = 'refund';
     private const LINK_EXPIRE_MINUTES = 15;
 
     public function __construct(
@@ -31,6 +34,8 @@ class VnpayGateway
         private readonly InvoiceRepository $invoiceRepo,
         private readonly AuditLogService $audit,
         private readonly Logger $logger,
+        private readonly PaymentRepository $paymentRepo,
+        private readonly RefundRepository $refundRepo,
     ) {
     }
 
@@ -319,6 +324,252 @@ class VnpayGateway
             // Return 99 so VNPay retries
             return ['RspCode' => '99', 'Message' => 'Internal error'];
         }
+    }
+
+    /**
+     * Process a refund through VNPay Refund API.
+     *
+     * @throws BusinessException If payment is not refundable or API fails.
+     * @return array{refund_id: int, status: string, vnpay_response_code: string}
+     */
+    public function refund(int $paymentId, int $amount, string $createdBy, string $ipAddress): array
+    {
+        if (!$this->config->isConfigured()) {
+            throw new BusinessException(
+                'VNPay gateway is not configured.',
+                'VNPAY_NOT_CONFIGURED',
+            );
+        }
+
+        // Validate payment exists and was paid via VNPay
+        $payment = $this->paymentRepo->findOrFail($paymentId);
+
+        if ((string) ($payment['method'] ?? '') !== 'vnpay') {
+            throw new BusinessException(
+                'Only VNPay payments can be refunded via VNPay.',
+                'NOT_VNPAY_PAYMENT',
+            );
+        }
+
+        if ((string) ($payment['status'] ?? '') !== 'verified') {
+            throw new BusinessException(
+                'Only verified payments can be refunded.',
+                'PAYMENT_NOT_VERIFIED',
+            );
+        }
+
+        // Check refundable amount
+        $alreadyRefunded = $this->refundRepo->getRefundedAmountByPayment($paymentId);
+        $maxRefundable = (int) $payment['amount'] - $alreadyRefunded;
+
+        if ($amount <= 0 || $amount > $maxRefundable) {
+            throw new BusinessException(
+                sprintf(
+                    'Refund amount %s exceeds refundable %s (payment %s, already refunded %s).',
+                    number_format($amount),
+                    number_format($maxRefundable),
+                    number_format((int) $payment['amount']),
+                    number_format($alreadyRefunded),
+                ),
+                'REFUND_AMOUNT_EXCEEDED',
+            );
+        }
+
+        // Find the VNPay transaction for this payment
+        $vnpayTxn = $this->txnRepo->find((int) ($payment['id'] ?? 0));
+
+        // Try by payment_id linkage first
+        $vnpayTxns = $this->findVnpayTxnByPaymentId($paymentId);
+        $vnpayTxn = $vnpayTxns ?: null;
+
+        if ($vnpayTxn === null) {
+            throw new BusinessException(
+                'Cannot find the original VNPay transaction for this payment.',
+                'VNPAY_TXN_NOT_FOUND',
+            );
+        }
+
+        $transactionType = ($amount === (int) $payment['amount'] - $alreadyRefunded && $alreadyRefunded === 0)
+            ? '02'   // Full refund
+            : '03';  // Partial refund
+
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Ho_Chi_Minh'));
+        $requestId = $now->format('YmdHis') . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+
+        // Original transaction date from paid_at
+        $paidAt = (string) ($vnpayTxn['paid_at'] ?? $vnpayTxn['created_at'] ?? '');
+        $txnDate = '';
+        if ($paidAt !== '') {
+            $dt = new \DateTimeImmutable($paidAt, new \DateTimeZone('Asia/Ho_Chi_Minh'));
+            $txnDate = $dt->format('YmdHis');
+        }
+
+        $vnpParams = [
+            'vnp_RequestId'       => $requestId,
+            'vnp_Version'         => self::API_VERSION,
+            'vnp_Command'         => self::COMMAND_REFUND,
+            'vnp_TmnCode'         => $this->config->tmnCode,
+            'vnp_TransactionType' => $transactionType,
+            'vnp_TxnRef'          => (string) $vnpayTxn['txn_ref'],
+            'vnp_Amount'          => $amount * 100,
+            'vnp_TransactionNo'   => (string) ($vnpayTxn['vnp_transaction_no'] ?? ''),
+            'vnp_TransactionDate' => $txnDate,
+            'vnp_CreateBy'        => $createdBy,
+            'vnp_CreateDate'      => $now->format('YmdHis'),
+            'vnp_IpAddr'          => $ipAddress,
+            'vnp_OrderInfo'       => 'Hoan tien thanh toan ' . (string) ($vnpayTxn['txn_ref'] ?? ''),
+        ];
+
+        $vnpParams['vnp_SecureHash'] = $this->buildRefundHash($vnpParams);
+
+        $this->logger->info('VNPay refund request', $vnpParams);
+
+        // Send POST request to VNPay API
+        $response = wp_remote_post($this->config->apiUrl, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body'    => wp_json_encode($vnpParams),
+            'timeout' => 30,
+        ]);
+
+        if (is_wp_error($response)) {
+            $this->logger->error('VNPay refund HTTP error', [
+                'error' => $response->get_error_message(),
+            ]);
+            throw new BusinessException(
+                'Failed to connect to VNPay: ' . $response->get_error_message(),
+                'VNPAY_HTTP_ERROR',
+            );
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (!is_array($data)) {
+            $this->logger->error('VNPay refund invalid response', ['body' => $body]);
+            throw new BusinessException(
+                'Invalid response from VNPay.',
+                'VNPAY_INVALID_RESPONSE',
+            );
+        }
+
+        $this->logger->info('VNPay refund response', $data);
+
+        $responseCode   = (string) ($data['vnp_ResponseCode'] ?? '99');
+        $transactionNo  = (string) ($data['vnp_TransactionNo'] ?? '');
+        $txnStatus      = (string) ($data['vnp_TransactionStatus'] ?? '');
+
+        // Determine refund status
+        $refundStatus = match (true) {
+            $responseCode === '00' && in_array($txnStatus, ['00', '06'], true) => 'completed',
+            $responseCode === '00' && $txnStatus === '05'                      => 'processing',
+            default                                                            => 'failed',
+        };
+
+        // Find the contract_id via invoice
+        $invoice = $this->invoiceRepo->find((int) ($payment['invoice_id'] ?? 0));
+        $contractId = (int) ($invoice['contract_id'] ?? 0);
+
+        // Create refund record
+        $refundId = $this->refundRepo->insert([
+            'contract_id'          => $contractId,
+            'payment_id'           => $paymentId,
+            'amount'               => $amount,
+            'method'               => 'vnpay',
+            'status'               => $refundStatus,
+            'vnpay_request_id'     => $requestId,
+            'vnpay_response_code'  => $responseCode,
+            'vnpay_transaction_no' => $transactionNo,
+            'processed_by'         => get_current_user_id() ?: null,
+            'processed_at'         => $refundStatus !== 'failed' ? $now->format('Y-m-d H:i:s') : null,
+            'created_at'           => $now->format('Y-m-d H:i:s'),
+        ]);
+
+        $this->audit->log('vnpay_refund_' . $refundStatus, 'payment', $paymentId, null, [
+            'refund_id'      => $refundId,
+            'amount'         => $amount,
+            'response_code'  => $responseCode,
+            'transaction_no' => $transactionNo,
+            'txn_status'     => $txnStatus,
+        ]);
+
+        if ($refundStatus === 'failed') {
+            $message = $this->getRefundResponseMessage($responseCode);
+            throw new BusinessException(
+                sprintf('VNPay refund failed: %s (code: %s)', $message, $responseCode),
+                'VNPAY_REFUND_FAILED',
+            );
+        }
+
+        return [
+            'refund_id'           => $refundId,
+            'status'              => $refundStatus,
+            'vnpay_response_code' => $responseCode,
+        ];
+    }
+
+    /**
+     * Find the VNPay transaction record linked to a payment ID.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findVnpayTxnByPaymentId(int $paymentId): ?array
+    {
+        $wpdb = $this->txnRepo->getWpdb();
+        $table = $wpdb->prefix . 'cosiana_vnpay_transactions';
+
+        $query = $wpdb->prepare(
+            "SELECT * FROM {$table} WHERE payment_id = %d AND status = 'success' LIMIT 1",
+            $paymentId,
+        );
+
+        $row = $wpdb->get_row($query, ARRAY_A);
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Build HMAC-SHA512 hash for refund API (pipe-delimited, different from payment hash).
+     *
+     * @param array<string, mixed> $params
+     */
+    private function buildRefundHash(array $params): string
+    {
+        $hashData = implode('|', [
+            (string) ($params['vnp_RequestId'] ?? ''),
+            (string) ($params['vnp_Version'] ?? ''),
+            (string) ($params['vnp_Command'] ?? ''),
+            (string) ($params['vnp_TmnCode'] ?? ''),
+            (string) ($params['vnp_TransactionType'] ?? ''),
+            (string) ($params['vnp_TxnRef'] ?? ''),
+            (string) ($params['vnp_Amount'] ?? ''),
+            (string) ($params['vnp_TransactionNo'] ?? ''),
+            (string) ($params['vnp_TransactionDate'] ?? ''),
+            (string) ($params['vnp_CreateBy'] ?? ''),
+            (string) ($params['vnp_CreateDate'] ?? ''),
+            (string) ($params['vnp_IpAddr'] ?? ''),
+            (string) ($params['vnp_OrderInfo'] ?? ''),
+        ]);
+
+        return hash_hmac('sha512', $hashData, $this->config->hashSecret);
+    }
+
+    /**
+     * Human-readable VNPay refund response code message.
+     */
+    private function getRefundResponseMessage(string $code): string
+    {
+        $messages = [
+            '00' => 'Refund successful',
+            '02' => 'Invalid TmnCode',
+            '03' => 'Incorrect data format',
+            '91' => 'Transaction not found',
+            '94' => 'Duplicate refund request',
+            '95' => 'Original transaction was not successful',
+            '97' => 'Invalid checksum',
+            '99' => 'Unknown error',
+        ];
+
+        return $messages[$code] ?? 'Unknown error (code: ' . $code . ')';
     }
 
     /**

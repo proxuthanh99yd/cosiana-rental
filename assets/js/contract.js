@@ -328,16 +328,50 @@
                 var contractId = link.dataset.contractId;
                 var contractNo = link.dataset.contractNo;
                 var refundable = parseInt(link.dataset.refundable, 10) || 0;
-                renderRefundModal(contractId, contractNo, refundable, l10n);
+                var vnpayPayments = [];
+                try {
+                    vnpayPayments = JSON.parse(link.dataset.vnpayPayments || '[]');
+                } catch (_) { /* ignore */ }
+                renderRefundModal(contractId, contractNo, refundable, vnpayPayments, l10n);
             });
         });
     }
 
-    function renderRefundModal(contractId, contractNo, refundable, l10n) {
+    function renderRefundModal(contractId, contractNo, refundable, vnpayPayments, l10n) {
         var overlay = document.createElement('div');
         overlay.className = 'cosiana-confirm-overlay';
 
         var fmtMoney = function(n) { return Number(n).toLocaleString('vi-VN') + ' VND'; };
+
+        // Build method options
+        var methodOptions =
+            '<option value="cash">' + escHtmlGlobal(l10n.methodCash || 'Cash') + '</option>' +
+            '<option value="bank_transfer">' + escHtmlGlobal(l10n.methodBank || 'Bank Transfer') + '</option>';
+
+        if (vnpayPayments.length > 0) {
+            methodOptions += '<option value="vnpay">' + escHtmlGlobal(l10n.methodVnpay || 'VNPay (auto refund)') + '</option>';
+        }
+
+        // Build VNPay payment selector
+        var paymentSelectorHtml = '';
+        if (vnpayPayments.length > 0) {
+            paymentSelectorHtml =
+                '<div class="cosiana-quick-pay__field cosiana-refund__vnpay-section" style="display:none">' +
+                    '<label>' + escHtmlGlobal(l10n.selectPayment || 'Select Payment') + '</label>' +
+                    '<select class="cosiana-refund__payment">' +
+                        '<option value="">— ' + escHtmlGlobal(l10n.choosePayment || 'Choose a payment') + ' —</option>';
+
+            vnpayPayments.forEach(function(p) {
+                paymentSelectorHtml +=
+                    '<option value="' + escHtmlGlobal(String(p.id)) + '" data-refundable="' + escHtmlGlobal(String(p.refundable_amount)) + '">'
+                    + escHtmlGlobal(p.invoice_no || '#' + p.invoice_id)
+                    + ' — ' + fmtMoney(p.amount)
+                    + ' (max refund: ' + fmtMoney(p.refundable_amount) + ')'
+                    + '</option>';
+            });
+
+            paymentSelectorHtml += '</select></div>';
+        }
 
         var modal = document.createElement('div');
         modal.className = 'cosiana-confirm-modal cosiana-quick-pay-modal';
@@ -350,15 +384,17 @@
             '</div>' +
             '<div class="cosiana-quick-pay__form">' +
                 '<div class="cosiana-quick-pay__field">' +
+                    '<label>' + escHtmlGlobal(l10n.refundMethod || 'Refund Method') + '</label>' +
+                    '<select class="cosiana-refund__method">' + methodOptions + '</select>' +
+                '</div>' +
+                paymentSelectorHtml +
+                '<div class="cosiana-quick-pay__field">' +
                     '<label>' + escHtmlGlobal(l10n.refundAmount || 'Refund Amount') + '</label>' +
                     '<input type="number" class="cosiana-refund__amount" value="' + refundable + '" min="1" max="' + refundable + '" step="1">' +
                 '</div>' +
                 '<div class="cosiana-quick-pay__field">' +
-                    '<label>' + escHtmlGlobal(l10n.refundMethod || 'Refund Method') + '</label>' +
-                    '<select class="cosiana-refund__method">' +
-                        '<option value="cash">' + escHtmlGlobal(l10n.methodCash || 'Cash') + '</option>' +
-                        '<option value="bank_transfer">' + escHtmlGlobal(l10n.methodBank || 'Bank Transfer') + '</option>' +
-                    '</select>' +
+                    '<label>' + escHtmlGlobal(l10n.refundReason || 'Reason') + ' <small style="color:#9ca3af">(' + escHtmlGlobal(l10n.optional || 'optional') + ')</small></label>' +
+                    '<textarea class="cosiana-refund__reason" rows="2" style="width:100%;resize:vertical"></textarea>' +
                 '</div>' +
             '</div>' +
             '<div class="cosiana-confirm__actions">' +
@@ -374,6 +410,44 @@
         });
 
         var focusedBefore = document.activeElement;
+        var amountInput = modal.querySelector('.cosiana-refund__amount');
+        var methodSelect = modal.querySelector('.cosiana-refund__method');
+        var paymentSelect = modal.querySelector('.cosiana-refund__payment');
+        var vnpaySection = modal.querySelector('.cosiana-refund__vnpay-section');
+        var reasonInput = modal.querySelector('.cosiana-refund__reason');
+        var submitBtn = modal.querySelector('.cosiana-refund__submit');
+
+        // Toggle VNPay payment selector based on method
+        methodSelect.addEventListener('change', function() {
+            if (methodSelect.value === 'vnpay' && vnpaySection) {
+                vnpaySection.style.display = '';
+                // Reset amount when switching to vnpay
+                if (paymentSelect && paymentSelect.value) {
+                    var opt = paymentSelect.selectedOptions[0];
+                    var maxRef = parseInt(opt.dataset.refundable, 10) || 0;
+                    amountInput.value = maxRef;
+                    amountInput.max = maxRef;
+                } else {
+                    amountInput.value = '';
+                    amountInput.max = 0;
+                }
+            } else {
+                if (vnpaySection) vnpaySection.style.display = 'none';
+                amountInput.value = refundable;
+                amountInput.max = refundable;
+            }
+        });
+
+        // Update amount max when VNPay payment is selected
+        if (paymentSelect) {
+            paymentSelect.addEventListener('change', function() {
+                if (methodSelect.value !== 'vnpay') return;
+                var opt = paymentSelect.selectedOptions[0];
+                var maxRef = parseInt(opt.dataset.refundable, 10) || 0;
+                amountInput.value = maxRef;
+                amountInput.max = maxRef;
+            });
+        }
 
         function close() {
             overlay.classList.remove('cosiana-confirm-overlay--open');
@@ -394,16 +468,19 @@
         });
         modal.querySelector('.cosiana-confirm__cancel').addEventListener('click', close);
 
-        var submitBtn = modal.querySelector('.cosiana-refund__submit');
-        var amountInput = modal.querySelector('.cosiana-refund__amount');
-        var methodSelect = modal.querySelector('.cosiana-refund__method');
-
         submitBtn.addEventListener('click', function() {
             var amount = parseInt(amountInput.value, 10) || 0;
             var method = methodSelect.value;
+            var maxAmount = parseInt(amountInput.max, 10) || refundable;
 
-            if (amount <= 0 || amount > refundable) {
+            if (amount <= 0 || amount > maxAmount) {
                 cosianaToast(l10n.invalidAmount || 'Invalid amount.', 'error');
+                return;
+            }
+
+            // VNPay: require payment selection
+            if (method === 'vnpay' && paymentSelect && !paymentSelect.value) {
+                cosianaToast(l10n.selectPaymentRequired || 'Please select a payment to refund.', 'error');
                 return;
             }
 
@@ -417,6 +494,15 @@
             formData.append('amount', amount);
             formData.append('method', method);
 
+            if (method === 'vnpay' && paymentSelect && paymentSelect.value) {
+                formData.append('payment_id', paymentSelect.value);
+            }
+
+            var reason = reasonInput ? reasonInput.value.trim() : '';
+            if (reason) {
+                formData.append('reason', reason);
+            }
+
             fetch(l10n.ajaxUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -426,7 +512,11 @@
             .then(function(json) {
                 if (json.success) {
                     close();
-                    cosianaToast(json.data.message || l10n.refundSuccess || 'Refund processed.', 'success');
+                    var msg = json.data.message || l10n.refundSuccess || 'Refund processed.';
+                    if (json.data.vnpay_status === 'processing') {
+                        msg += ' ' + (l10n.vnpayProcessing || '(VNPay is processing the refund)');
+                    }
+                    cosianaToast(msg, 'success');
                     setTimeout(function() { window.location.reload(); }, 800);
                 } else {
                     submitBtn.disabled = false;

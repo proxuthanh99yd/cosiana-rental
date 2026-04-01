@@ -36,6 +36,7 @@ use Cosiana\Repositories\InvoiceRepository;
 use Cosiana\Repositories\LedgerRepository;
 use Cosiana\Repositories\PaymentRepository;
 use Cosiana\Repositories\PropertyRepository;
+use Cosiana\Repositories\RefundRepository;
 use Cosiana\Repositories\ReminderLogRepository;
 use Cosiana\Repositories\ReservationRepository;
 use Cosiana\Repositories\RoomTypeRepository;
@@ -103,6 +104,7 @@ class ModuleServiceProvider extends ServiceProvider
             AuditLogRepository::class,
             ReminderLogRepository::class,
             VnpayTransactionRepository::class,
+            RefundRepository::class,
         ];
 
         foreach ($repos as $repoClass) {
@@ -228,6 +230,8 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(InvoiceRepository::class),
                 $c->make(AuditLogService::class),
                 $c->make(Logger::class),
+                $c->make(PaymentRepository::class),
+                $c->make(RefundRepository::class),
             );
         });
     }
@@ -329,6 +333,8 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(AuditLogService::class),
                 $c->make(ContractService::class),
                 $c->make(LedgerService::class),
+                $c->make(RefundRepository::class),
+                $c->make(VnpayGateway::class),
             );
         });
 
@@ -429,6 +435,7 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(PaymentRepository::class),
                 $c->make(LedgerService::class),
                 $c->make(RefundManager::class),
+                $c->make(RefundRepository::class),
                 $c->make(AuditLogService::class),
             );
         });
