@@ -23,6 +23,7 @@ use Cosiana\Core\Http\Router;
 use Cosiana\Core\Logging\Logger;
 use Cosiana\Core\ServiceProvider;
 use Cosiana\Gateway\VnpayEndpoints;
+use Cosiana\Gateway\TenantPortalEndpoints;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -246,6 +247,10 @@ class AppServiceProvider extends ServiceProvider
         // VNPay public endpoints (IPN + Return URL)
         $vnpayEndpoints = new VnpayEndpoints($this->container);
         $vnpayEndpoints->register();
+
+        // Tenant payment portal (/thanh-toan/?token=xxx)
+        $portalEndpoints = new TenantPortalEndpoints($this->container);
+        $portalEndpoints->register();
 
         // Enqueue admin assets — shared CSS on all admin pages (menu separators),
         // module CSS/JS conditionally per page.

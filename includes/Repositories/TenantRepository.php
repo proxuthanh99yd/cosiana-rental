@@ -38,4 +38,25 @@ class TenantRepository extends AbstractRepository
 
         return is_array($results) ? $results : [];
     }
+
+    /**
+     * Find a tenant by their unique payment token.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findByPaymentToken(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+
+        $query = $this->wpdb->prepare(
+            "SELECT * FROM {$this->table} WHERE payment_token = %s AND deleted_at IS NULL LIMIT 1",
+            $token,
+        );
+
+        $row = $this->wpdb->get_row($query, ARRAY_A);
+
+        return is_array($row) ? $row : null;
+    }
 }

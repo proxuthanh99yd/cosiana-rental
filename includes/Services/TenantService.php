@@ -56,6 +56,7 @@ class TenantService
         }
 
         $validated['created_at'] = wp_date('Y-m-d H:i:s');
+        $validated['payment_token'] = self::generateToken();
 
         $id = $this->repository->insert($validated);
 
@@ -117,6 +118,29 @@ class TenantService
     }
 
     /**
+     * Regenerate the payment token for a tenant.
+     *
+     * @return string The new token.
+     */
+    public function regenerateToken(int $id): string
+    {
+        $this->repository->findOrFail($id);
+
+        $token = self::generateToken();
+        $this->repository->update($id, ['payment_token' => $token]);
+
+        return $token;
+    }
+
+    /**
+     * Generate a unique payment token.
+     */
+    public static function generateToken(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    /**
      * Validate tenant data.
      *
      * @param array<string, mixed> $data
@@ -125,8 +149,10 @@ class TenantService
     private function validate(array $data): array
     {
         $validator = new Validator([
-            'name'  => [new RequiredRule()],
-            'email' => [new EmailRule()],
+            'name'      => [new RequiredRule()],
+            'email'     => [new EmailRule()],
+            'phone'     => [],
+            'id_number' => [],
         ]);
 
         return $validator->validate($data);

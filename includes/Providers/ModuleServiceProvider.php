@@ -17,6 +17,7 @@ use Cosiana\Admin\Controllers\RoomTypeController;
 use Cosiana\Admin\Controllers\SeederController;
 use Cosiana\Admin\Controllers\SettingsController;
 use Cosiana\Admin\Controllers\TenantController;
+use Cosiana\Admin\Controllers\TenantPortalController;
 use Cosiana\Admin\Controllers\UnitController;
 use Cosiana\Admin\Controllers\VnpayController;
 use Cosiana\Core\Database\TransactionManager;
@@ -481,6 +482,15 @@ class ModuleServiceProvider extends ServiceProvider
 
         $this->container->singleton(VnpayController::class, function ($c) {
             return new VnpayController(
+                $c->make(VnpayGateway::class),
+            );
+        });
+
+        $this->container->singleton(TenantPortalController::class, function ($c) {
+            return new TenantPortalController(
+                $c->make(TenantRepository::class),
+                $c->make(ContractRepository::class),
+                $c->make(InvoiceRepository::class),
                 $c->make(VnpayGateway::class),
             );
         });
