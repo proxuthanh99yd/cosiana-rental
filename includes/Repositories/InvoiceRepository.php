@@ -50,6 +50,75 @@ class InvoiceRepository extends AbstractRepository
     }
 
     /**
+     * Find invoices due in exactly N days from today (for reminder emails).
+     * Includes contract and tenant data via JOIN.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findDueInDays(int $days): array
+    {
+        $contractsTable = $this->wpdb->prefix . 'cosiana_contracts';
+        $tenantsTable = $this->wpdb->prefix . 'cosiana_tenants';
+
+        $query = $this->wpdb->prepare(
+            "SELECT i.*, c.contract_no, c.tenant_id, t.name AS tenant_name, t.email AS tenant_email
+             FROM {$this->table} i
+             LEFT JOIN {$contractsTable} c ON i.contract_id = c.id
+             LEFT JOIN {$tenantsTable} t ON c.tenant_id = t.id
+             WHERE i.status IN ('pending', 'partial')
+               AND i.due_date = DATE_ADD(CURDATE(), INTERVAL %d DAY)
+               AND i.deleted_at IS NULL",
+            $days,
+        );
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
+     * Find invoices due within the next N days (for dashboard alerts).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findDueWithinDays(int $days): array
+    {
+        $contractsTable = $this->wpdb->prefix . 'cosiana_contracts';
+        $tenantsTable = $this->wpdb->prefix . 'cosiana_tenants';
+
+        $query = $this->wpdb->prepare(
+            "SELECT i.*, c.contract_no, t.name AS tenant_name
+             FROM {$this->table} i
+             LEFT JOIN {$contractsTable} c ON i.contract_id = c.id
+             LEFT JOIN {$tenantsTable} t ON c.tenant_id = t.id
+             WHERE i.status IN ('pending', 'partial')
+               AND i.due_date >= CURDATE()
+               AND i.due_date <= DATE_ADD(CURDATE(), INTERVAL %d DAY)
+               AND i.deleted_at IS NULL
+             ORDER BY i.due_date ASC
+             LIMIT 20",
+            $days,
+        );
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
+     * Count overdue invoices (past due_date, still unpaid).
+     */
+    public function countOverdue(): int
+    {
+        $query = "SELECT COUNT(*) FROM {$this->table}
+                  WHERE status IN ('pending', 'partial')
+                    AND due_date < CURDATE()
+                    AND deleted_at IS NULL";
+
+        return (int) $this->wpdb->get_var($query);
+    }
+
+    /**
      * Find the deposit invoice for a contract.
      *
      * @return array<string, mixed>|null

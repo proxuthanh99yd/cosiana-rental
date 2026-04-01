@@ -4,7 +4,7 @@
  * Plugin Name:       Cosiana Rental ERP
  * Plugin URI:        https://cosiana.com
  * Description:       Mini ERP for rental property management - contracts, invoicing, payments.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Cosiana
@@ -48,6 +48,13 @@ add_action('plugins_loaded', function () {
         \Cosiana\Providers\EventServiceProvider::class,
     ]);
     $app->boot();
+
+    // Auto-run pending migrations when plugin version changes
+    $storedVersion = get_option('cosiana_rental_version', '0');
+    if ($storedVersion !== COSIANA_RENTAL_VERSION) {
+        $app->runMigrations();
+        update_option('cosiana_rental_version', COSIANA_RENTAL_VERSION);
+    }
 }, 10);
 
 register_activation_hook(__FILE__, function () {

@@ -109,6 +109,8 @@ class AuditLogListTable extends AbstractListTable
      */
     public function prepare_items(): void
     {
+        $this->setupColumnHeaders();
+
         $sortableKeys = array_keys($this->getSortableColumns());
         $requestedOrderby = isset($_GET['orderby']) ? sanitize_text_field($_GET['orderby']) : '';
         $orderby = in_array($requestedOrderby, $sortableKeys, true) ? $requestedOrderby : 'id';

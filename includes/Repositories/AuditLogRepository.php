@@ -60,6 +60,52 @@ class AuditLogRepository extends AbstractRepository
     }
 
     /**
+     * Find audit log entries for multiple entity-type/ID pairs.
+     *
+     * Returns a unified, newest-first list capped at $limit rows.
+     *
+     * @param array<int, array{entity: string, ids: int[]}> $entityGroups
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByMultipleEntities(array $entityGroups, int $limit = 50): array
+    {
+        $clauses = [];
+        $params  = [];
+
+        foreach ($entityGroups as $group) {
+            $entity = (string) $group['entity'];
+            $ids    = array_map('intval', $group['ids']);
+
+            if (empty($ids)) {
+                continue;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+            $clauses[]    = "(entity = %s AND entity_id IN ($placeholders))";
+            $params[]     = $entity;
+            foreach ($ids as $id) {
+                $params[] = $id;
+            }
+        }
+
+        if (empty($clauses)) {
+            return [];
+        }
+
+        $where = implode(' OR ', $clauses);
+        $params[] = $limit;
+
+        $query = $this->wpdb->prepare(
+            "SELECT * FROM {$this->table} WHERE $where ORDER BY id DESC LIMIT %d",
+            ...$params,
+        );
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
+    }
+
+    /**
      * Paginate audit log entries with optional entity filter.
      *
      * @param array{

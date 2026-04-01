@@ -8,7 +8,6 @@ class UnitFilter extends AbstractFilter
 {
     public function __construct(
         public readonly ?string $search = null,
-        public readonly ?string $status = null,
         public readonly ?int    $roomTypeId = null,
         public readonly ?string $orderby = null,
         public readonly ?string $order = null,
@@ -23,10 +22,6 @@ class UnitFilter extends AbstractFilter
             $this->search,
             ['code'],
         );
-
-        if ($this->status !== null && $this->status !== '') {
-            $args['where']['status'] = $this->status;
-        }
 
         if ($this->roomTypeId !== null) {
             $args['where']['room_type_id'] = $this->roomTypeId;

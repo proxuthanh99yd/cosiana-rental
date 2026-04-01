@@ -22,7 +22,7 @@ class PropertyController extends AbstractController
 
     protected function getSlug(): string
     {
-        return 'cosiana-rental';
+        return 'cosiana-rental-properties';
     }
 
     protected function getNonceAction(): string
@@ -120,7 +120,7 @@ class PropertyController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Property updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $this->render('admin/properties/form', [
                 'pageTitle'   => __('Edit Property', 'cosiana-rental'),

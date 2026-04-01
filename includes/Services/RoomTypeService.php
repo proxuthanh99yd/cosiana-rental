@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cosiana\Services;
 
+use Cosiana\Core\Validation\Rules\InArrayRule;
 use Cosiana\Core\Validation\Rules\NumericRule;
 use Cosiana\Core\Validation\Rules\RequiredRule;
 use Cosiana\Core\Validation\Validator;
@@ -86,6 +87,7 @@ class RoomTypeService
             'name'        => [new RequiredRule()],
             'property_id' => [new RequiredRule()],
             'base_price'  => [new RequiredRule(), new NumericRule(min: 1)],
+            'price_type'  => [new RequiredRule(), new InArrayRule(['monthly', 'daily'])],
         ]);
 
         return $validator->validate($data);

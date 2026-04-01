@@ -8,10 +8,13 @@ use Cosiana\Domain\ValueObjects\Money;
 
 final class RoomType
 {
+    private const ALLOWED_PRICE_TYPES = ['monthly', 'daily'];
+
     private ?int $id;
     private int $propertyId;
     private string $name;
     private Money $basePrice;
+    private string $priceType;
     private ?\DateTimeImmutable $createdAt;
     private ?\DateTimeImmutable $updatedAt;
 
@@ -19,6 +22,7 @@ final class RoomType
         int $propertyId,
         string $name,
         Money $basePrice,
+        string $priceType = 'monthly',
         ?int $id = null,
         ?\DateTimeImmutable $createdAt = null,
         ?\DateTimeImmutable $updatedAt = null
@@ -35,9 +39,14 @@ final class RoomType
             throw new \InvalidArgumentException('Base price must be greater than zero.');
         }
 
+        if (!in_array($priceType, self::ALLOWED_PRICE_TYPES, true)) {
+            throw new \InvalidArgumentException('Invalid price type: ' . $priceType);
+        }
+
         $this->propertyId = $propertyId;
         $this->name = trim($name);
         $this->basePrice = $basePrice;
+        $this->priceType = $priceType;
         $this->id = $id;
         $this->createdAt = $createdAt;
         $this->updatedAt = $updatedAt;
@@ -63,6 +72,11 @@ final class RoomType
         return $this->basePrice;
     }
 
+    public function getPriceType(): string
+    {
+        return $this->priceType;
+    }
+
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
@@ -74,7 +88,7 @@ final class RoomType
     }
 
     /**
-     * @return array{property_id: int, name: string, base_price: int}
+     * @return array{property_id: int, name: string, base_price: int, price_type: string}
      */
     public function toArray(): array
     {
@@ -82,6 +96,7 @@ final class RoomType
             'property_id' => $this->propertyId,
             'name'        => $this->name,
             'base_price'  => $this->basePrice->amount,
+            'price_type'  => $this->priceType,
         ];
     }
 }

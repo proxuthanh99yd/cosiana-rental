@@ -147,7 +147,7 @@ class ReservationController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Reservation updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $this->render('admin/reservations/form', [
                 'pageTitle'   => __('Edit Reservation', 'cosiana-rental'),

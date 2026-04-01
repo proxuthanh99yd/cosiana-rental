@@ -73,9 +73,8 @@ class TenantListTable extends AbstractListTable
                 esc_html__('Edit', 'cosiana-rental'),
             ),
             'delete' => sprintf(
-                '<a href="%s" class="submitdelete" onclick="return confirm(\'%s\');">%s</a>',
+                '<a href="%s" class="submitdelete cosiana-delete-link">%s</a>',
                 esc_url($deleteUrl),
-                esc_js(__('Are you sure you want to delete this tenant?', 'cosiana-rental')),
                 esc_html__('Delete', 'cosiana-rental'),
             ),
         ];

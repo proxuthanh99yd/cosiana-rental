@@ -33,7 +33,6 @@ class UnitService
             throw new \InvalidArgumentException('The selected room type does not exist.');
         }
 
-        $validated['status'] = 'available';
         $validated['created_at'] = wp_date('Y-m-d H:i:s');
 
         $id = $this->repository->insert($validated);

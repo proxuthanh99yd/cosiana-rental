@@ -157,7 +157,7 @@ class PaymentController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Payment updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $item = $this->repository->findOrFail($id);
 

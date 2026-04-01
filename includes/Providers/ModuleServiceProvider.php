@@ -8,6 +8,7 @@ use Cosiana\Admin\Controllers\AuditLogController;
 use Cosiana\Admin\Controllers\BookingCalendarController;
 use Cosiana\Admin\Controllers\ContractController;
 use Cosiana\Admin\Controllers\DashboardController;
+use Cosiana\Admin\Controllers\ExportController;
 use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\LedgerController;
 use Cosiana\Admin\Controllers\PaymentController;
@@ -28,6 +29,9 @@ use Cosiana\Core\ServiceProvider;
 use Cosiana\Domain\Policies\ContractPolicy;
 use Cosiana\Domain\Policies\PaymentPolicy;
 use Cosiana\Domain\Policies\UnitAvailabilityPolicy;
+use Cosiana\Export\ContractSettlementExport;
+use Cosiana\Export\FinancialReportExport;
+use Cosiana\Export\VnpayReconciliationExport;
 use Cosiana\Gateway\VnpayConfig;
 use Cosiana\Gateway\VnpayGateway;
 use Cosiana\Repositories\AuditLogRepository;
@@ -499,6 +503,49 @@ class ModuleServiceProvider extends ServiceProvider
                 $c->make(ContractRepository::class),
                 $c->make(InvoiceRepository::class),
                 $c->make(VnpayGateway::class),
+            );
+        });
+
+        // Export services
+        $this->container->singleton(ContractSettlementExport::class, function ($c) {
+            return new ContractSettlementExport(
+                $c->make(ContractRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(PaymentRepository::class),
+                $c->make(RefundRepository::class),
+                $c->make(TransferRepository::class),
+                $c->make(TenantRepository::class),
+                $c->make(UnitRepository::class),
+                $c->make(RoomTypeRepository::class),
+                $c->make(PropertyRepository::class),
+            );
+        });
+
+        $this->container->singleton(FinancialReportExport::class, function ($c) {
+            return new FinancialReportExport(
+                $c->make(ContractRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(PaymentRepository::class),
+                $c->make(RefundRepository::class),
+                $c->make(PropertyRepository::class),
+            );
+        });
+
+        $this->container->singleton(VnpayReconciliationExport::class, function ($c) {
+            return new VnpayReconciliationExport(
+                $c->make(VnpayTransactionRepository::class),
+                $c->make(PaymentRepository::class),
+                $c->make(InvoiceRepository::class),
+                $c->make(ContractRepository::class),
+            );
+        });
+
+        $this->container->singleton(ExportController::class, function ($c) {
+            return new ExportController(
+                $c->make(ContractSettlementExport::class),
+                $c->make(FinancialReportExport::class),
+                $c->make(VnpayReconciliationExport::class),
+                $c->make(PropertyRepository::class),
             );
         });
     }

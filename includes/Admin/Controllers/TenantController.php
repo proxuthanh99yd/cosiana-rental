@@ -120,7 +120,7 @@ class TenantController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Tenant updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $tenant = $this->service->findOrFail($id);
 

@@ -74,7 +74,8 @@ class PropertyService
     private function validate(array $data): array
     {
         $validator = new Validator([
-            'name' => [new RequiredRule()],
+            'name'    => [new RequiredRule()],
+            'address' => [],
         ]);
 
         return $validator->validate($data);

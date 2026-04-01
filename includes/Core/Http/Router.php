@@ -14,6 +14,9 @@ class Router
     /** @var array<string, array<string, array{page_title: string, menu_title: string, capability: string, callback: callable|array}>> */
     private array $subPages = [];
 
+    /** @var array<string, list<array{after: string, label: string}>> */
+    private array $separators = [];
+
     private string $iconUrl;
     private ?int $position;
 
@@ -49,13 +52,27 @@ class Router
         string $pageTitle,
         string $menuTitle,
         string $capability,
-        callable|array $callback
+        callable|array $callback,
+        bool $showInMenu = true
     ): self {
         $this->subPages[$parentSlug][$slug] = [
-            'page_title' => $pageTitle,
-            'menu_title' => $menuTitle,
-            'capability' => $capability,
-            'callback'   => $callback,
+            'page_title'   => $pageTitle,
+            'menu_title'   => $menuTitle,
+            'capability'   => $capability,
+            'callback'     => $callback,
+            'show_in_menu' => $showInMenu,
+        ];
+        return $this;
+    }
+
+    /**
+     * Add a visual separator label in the submenu after a given slug.
+     */
+    public function addSeparator(string $parentSlug, string $afterSlug, string $label): self
+    {
+        $this->separators[$parentSlug][] = [
+            'after' => $afterSlug,
+            'label' => $label,
         ];
         return $this;
     }
@@ -81,14 +98,74 @@ class Router
 
         foreach ($this->subPages as $parentSlug => $children) {
             foreach ($children as $slug => $page) {
+                // Use null parent to hide from menu
+                $actualParent = ($page['show_in_menu'] ?? true) ? $parentSlug : null;
                 add_submenu_page(
-                    $parentSlug,
+                    $actualParent,
                     $page['page_title'],
                     $page['menu_title'],
                     $page['capability'],
                     $slug,
                     $this->resolveCallback($page['callback'])
                 );
+            }
+        }
+
+        $this->injectSeparators();
+    }
+
+    /**
+     * Inject separator labels into $GLOBALS['submenu'] after registered items.
+     */
+    private function injectSeparators(): void
+    {
+        $counter = 0;
+
+        foreach ($this->separators as $parentSlug => $seps) {
+            if (!isset($GLOBALS['submenu'][$parentSlug])) {
+                continue;
+            }
+
+            $submenu = &$GLOBALS['submenu'][$parentSlug];
+
+            foreach ($seps as $sep) {
+                $position = null;
+
+                foreach ($submenu as $index => $item) {
+                    // $item[2] is the menu slug
+                    if ($item[2] === $sep['after']) {
+                        $position = $index;
+                        break;
+                    }
+                }
+
+                if ($position === null) {
+                    continue;
+                }
+
+                $counter++;
+                $separatorItem = [
+                    '<span class="cosiana-menu-sep">' . esc_html($sep['label']) . '</span>',
+                    'manage_options',
+                    '#cosiana-sep-' . $counter,
+                    '',
+                ];
+
+                // Re-index and insert after $position
+                $submenu = array_values($submenu);
+
+                // Find the new numeric index after re-indexing
+                $newPos = null;
+                foreach ($submenu as $i => $item) {
+                    if ($item[2] === $sep['after']) {
+                        $newPos = $i;
+                        break;
+                    }
+                }
+
+                if ($newPos !== null) {
+                    array_splice($submenu, $newPos + 1, 0, [$separatorItem]);
+                }
             }
         }
     }

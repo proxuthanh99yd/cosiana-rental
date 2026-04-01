@@ -54,6 +54,8 @@ abstract class AbstractListTable extends \WP_List_Table
 
     public function prepare_items(): void
     {
+        $this->setupColumnHeaders();
+
         $sortableKeys = array_keys($this->getSortableColumns());
         $requestedOrderby = isset($_GET['orderby']) ? sanitize_text_field($_GET['orderby']) : '';
         $orderby = in_array($requestedOrderby, $sortableKeys, true) ? $requestedOrderby : 'id';
@@ -79,6 +81,7 @@ abstract class AbstractListTable extends \WP_List_Table
         $result = $this->repository->paginate($this->perPage, $currentPage, $args);
 
         $this->items = $result['items'];
+
         $this->set_pagination_args([
             'total_items' => $result['total'],
             'per_page'    => $this->perPage,
@@ -153,5 +156,14 @@ abstract class AbstractListTable extends \WP_List_Table
     public function getCreateUrl(): string
     {
         return admin_url('admin.php?page=' . $this->getSlug() . '&action=new');
+    }
+
+    protected function setupColumnHeaders(): void
+    {
+        $columns  = $this->get_columns();
+        $hidden   = get_hidden_columns($this->screen);
+        $sortable = $this->get_sortable_columns();
+
+        $this->_column_headers = [$columns, $hidden, $sortable];
     }
 }

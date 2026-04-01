@@ -201,6 +201,10 @@ $isLocked = $isEdit && in_array($itemStatus, ['terminated', 'expired'], true);
                                 <span class="dashicons dashicons-update"></span>
                                 <?php esc_html_e('Renew Contract', 'cosiana-rental'); ?>
                             </a>
+                            <a href="<?php echo esc_url(\Cosiana\Admin\Controllers\ExportController::getSettlementExportUrl((int) ($item['id'] ?? 0), 'excel')); ?>" class="cosiana-action-btn" target="_blank">
+                                <span class="dashicons dashicons-download"></span>
+                                <?php esc_html_e('Settlement Export', 'cosiana-rental'); ?>
+                            </a>
                         <?php endif; ?>
 
                         <?php

@@ -58,4 +58,15 @@ class AuditLogService
     {
         return $this->repository->findByEntity($entity, $entityId);
     }
+
+    /**
+     * Find audit log entries for multiple entity-type/ID groups.
+     *
+     * @param array<int, array{entity: string, ids: int[]}> $entityGroups
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByMultipleEntities(array $entityGroups, int $limit = 50): array
+    {
+        return $this->repository->findByMultipleEntities($entityGroups, $limit);
+    }
 }

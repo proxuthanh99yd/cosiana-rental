@@ -36,28 +36,28 @@ class UnitRepository extends AbstractRepository
     }
 
     /**
-     * Find all units with status 'available'.
+     * Find all units belonging to a property, with room type details.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function findAvailableUnits(): array
+    public function findByPropertyId(int $propertyId): array
     {
-        return $this->all([
-            'where'   => ['status' => 'available'],
-            'orderby' => 'code',
-            'order'   => 'ASC',
-        ]);
-    }
+        $roomTypesTable = $this->wpdb->prefix . 'cosiana_room_types';
 
-    /**
-     * Update just the status of a unit.
-     */
-    public function updateStatus(int $id, string $status): bool
-    {
-        return $this->update($id, [
-            'status'     => $status,
-            'updated_at' => wp_date('Y-m-d H:i:s'),
-        ]);
+        $query = $this->wpdb->prepare(
+            "SELECT u.*, rt.name AS room_type_name, rt.base_price, rt.price_type
+             FROM {$this->table} u
+             INNER JOIN {$roomTypesTable} rt ON u.room_type_id = rt.id
+             WHERE rt.property_id = %d
+               AND u.deleted_at IS NULL
+               AND rt.deleted_at IS NULL
+             ORDER BY rt.name ASC, u.code ASC",
+            $propertyId,
+        );
+
+        $results = $this->wpdb->get_results($query, ARRAY_A);
+
+        return is_array($results) ? $results : [];
     }
 
     /**

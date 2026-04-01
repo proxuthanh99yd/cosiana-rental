@@ -92,8 +92,6 @@ class ReservationService
             'updated_at' => wp_date('Y-m-d H:i:s'),
         ]);
 
-        $this->unitRepo->updateStatus((int) $reservation['unit_id'], 'reserved');
-
         $this->audit->log('confirmed', 'reservation', $id, $reservation);
     }
 
@@ -116,8 +114,6 @@ class ReservationService
             'status'     => 'cancelled',
             'updated_at' => wp_date('Y-m-d H:i:s'),
         ]);
-
-        $this->unitRepo->updateStatus((int) $reservation['unit_id'], 'available');
 
         $this->audit->log('cancelled', 'reservation', $id, $reservation);
     }

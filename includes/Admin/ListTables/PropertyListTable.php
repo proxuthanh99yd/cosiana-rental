@@ -27,7 +27,7 @@ class PropertyListTable extends AbstractListTable
 
     protected function getSlug(): string
     {
-        return 'cosiana-rental';
+        return 'cosiana-rental-properties';
     }
 
     protected function getSingular(): string

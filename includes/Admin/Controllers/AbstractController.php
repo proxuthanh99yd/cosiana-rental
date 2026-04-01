@@ -65,10 +65,31 @@ abstract class AbstractController
         set_transient('cosiana_rental_notices', $notices, 30);
     }
 
+    protected function redirect(string $url): never
+    {
+        if (!headers_sent()) {
+            wp_safe_redirect($url);
+            exit;
+        }
+
+        // Fallback when headers were already sent by another plugin.
+        printf(
+            '<script>window.location.replace(%s);</script>'
+            . '<noscript><meta http-equiv="refresh" content="0;url=%s"></noscript>',
+            wp_json_encode($url),
+            esc_url($url),
+        );
+        exit;
+    }
+
     protected function redirectToList(): never
     {
-        wp_safe_redirect(admin_url('admin.php?page=' . $this->getSlug()));
-        exit;
+        $this->redirect(admin_url('admin.php?page=' . $this->getSlug()));
+    }
+
+    protected function redirectToEdit(int $id): never
+    {
+        $this->redirect(admin_url('admin.php?page=' . $this->getSlug() . '&action=edit&id=' . $id));
     }
 
     protected function getListUrl(): string

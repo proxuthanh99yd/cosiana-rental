@@ -127,7 +127,7 @@ class UnitController extends AbstractController
         try {
             $this->useCase->update($id, $data);
             $this->addNotice('success', __('Unit updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $this->render('admin/units/form', [
                 'pageTitle'   => __('Edit Unit', 'cosiana-rental'),

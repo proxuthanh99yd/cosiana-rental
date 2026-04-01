@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (!defined('COSIANA_RENTAL_VERSION')) {
-    define('COSIANA_RENTAL_VERSION', '1.0.0');
+    define('COSIANA_RENTAL_VERSION', '1.1.0');
 }
 
 if (!defined('COSIANA_RENTAL_SLUG')) {

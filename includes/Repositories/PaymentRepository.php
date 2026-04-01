@@ -68,6 +68,24 @@ class PaymentRepository extends AbstractRepository
     }
 
     /**
+     * Sum verified payment amounts for a given month.
+     *
+     * @param string $yearMonth Format: Y-m (e.g. "2026-03")
+     */
+    public function sumVerifiedByMonth(string $yearMonth): int
+    {
+        $query = $this->wpdb->prepare(
+            "SELECT COALESCE(SUM(amount), 0) FROM {$this->table}
+             WHERE status = 'verified'
+               AND DATE_FORMAT(paid_at, '%%Y-%%m') = %s
+               AND deleted_at IS NULL",
+            $yearMonth,
+        );
+
+        return (int) $this->wpdb->get_var($query);
+    }
+
+    /**
      * Paginate payments with JOIN to invoices for invoice_no display.
      *
      * @param array{

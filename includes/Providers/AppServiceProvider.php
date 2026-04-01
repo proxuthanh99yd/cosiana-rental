@@ -8,6 +8,7 @@ use Cosiana\Admin\Controllers\AuditLogController;
 use Cosiana\Admin\Controllers\BookingCalendarController;
 use Cosiana\Admin\Controllers\ContractController;
 use Cosiana\Admin\Controllers\DashboardController;
+use Cosiana\Admin\Controllers\ExportController;
 use Cosiana\Admin\Controllers\InvoiceController;
 use Cosiana\Admin\Controllers\LedgerController;
 use Cosiana\Admin\Controllers\PaymentController;
@@ -24,6 +25,7 @@ use Cosiana\Core\Logging\Logger;
 use Cosiana\Core\ServiceProvider;
 use Cosiana\Gateway\VnpayEndpoints;
 use Cosiana\Gateway\TenantPortalEndpoints;
+use Cosiana\Integrations\AcfRoomTypeIntegration;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -122,6 +124,11 @@ class AppServiceProvider extends ServiceProvider
                 'slug'       => 'cosiana-rental-audit-logs',
                 'title'      => __('Audit Logs', 'cosiana-rental'),
                 'controller' => AuditLogController::class,
+            ],
+            [
+                'slug'       => 'cosiana-rental-export',
+                'title'      => __('Export', 'cosiana-rental'),
+                'controller' => ExportController::class,
             ],
             [
                 'slug'       => 'cosiana-rental-settings',
@@ -252,6 +259,10 @@ class AppServiceProvider extends ServiceProvider
         $portalEndpoints = new TenantPortalEndpoints($this->container);
         $portalEndpoints->register();
 
+        // ACF integration for Room Types (custom meta table)
+        $acfIntegration = new AcfRoomTypeIntegration();
+        $acfIntegration->register();
+
         // Enqueue admin assets — shared CSS on all admin pages (menu separators),
         // module CSS/JS conditionally per page.
         add_action('admin_enqueue_scripts', function () use ($parentSlug): void {
@@ -372,15 +383,41 @@ class AppServiceProvider extends ServiceProvider
                 'vAmount'               => __('Please enter a valid amount.', 'cosiana-rental'),
             ]);
 
-            // Dashboard CSS
+            // Dashboard CSS + Calendar JS
             if ($screenId === 'toplevel_page_' . $parentSlug) {
-                wp_enqueue_style('cosiana-dashboard', $url . 'assets/css/dashboard.css', ['cosiana-shared'], $ver);
+                wp_enqueue_style(
+                    'cosiana-dashboard',
+                    $url . 'assets/css/dashboard.css',
+                    ['cosiana-shared'],
+                    $ver,
+                );
+                wp_enqueue_style(
+                    'cosiana-booking-calendar',
+                    $url . 'assets/css/booking-calendar.css',
+                    ['cosiana-shared'],
+                    $ver,
+                );
+                wp_enqueue_script(
+                    'cosiana-dashboard-calendar',
+                    $url . 'assets/js/dashboard-calendar.js',
+                    ['cosiana-shared'],
+                    $ver,
+                    true,
+                );
             }
 
             // Booking Calendar CSS + JS
             if (strpos($screenId, '_page_cosiana-rental-booking') !== false) {
                 wp_enqueue_style('cosiana-booking-calendar', $url . 'assets/css/booking-calendar.css', ['cosiana-shared'], $ver);
                 wp_enqueue_script('cosiana-booking-calendar', $url . 'assets/js/booking-calendar.js', ['cosiana-shared'], $ver, true);
+            }
+
+            // Room Types — enqueue ACF assets on edit/new forms
+            if (
+                strpos($screenId, '_page_cosiana-rental-room-types') !== false
+                && function_exists('acf_enqueue_scripts')
+            ) {
+                acf_enqueue_scripts();
             }
 
             // Contract + Invoice CSS + JS (quick-pay used on both)
