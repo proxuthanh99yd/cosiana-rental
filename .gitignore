@@ -1,0 +1,17 @@
+# Claude Code artifacts
+.claude/
+
+# Research/analysis files (auto-generated)
+*_ANALYSIS*.md
+*_RESEARCH*.md
+*_ARCHITECTURE*.md
+*_REFERENCE*.md
+*_FINDINGS*.md
+*_EXAMPLES*.md
+*_DIAGRAM*.txt
+RESEARCH_REPORT.md
+test-payment.md
+cosiana-rental-luong-hoat-dong.md
+
+# Temp analysis directory
+cosiana/
