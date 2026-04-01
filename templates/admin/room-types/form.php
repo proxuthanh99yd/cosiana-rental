@@ -51,6 +51,17 @@ $entityLabel = $label;
             $options = [];
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
 
+            $name = 'price_type';
+            $label = __('Price Type', 'cosiana-rental');
+            $type = 'select';
+            $value = $item['price_type'] ?? 'monthly';
+            $required = true;
+            $options = [
+                'monthly' => __('Monthly', 'cosiana-rental'),
+                'daily'   => __('Daily', 'cosiana-rental'),
+            ];
+            include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
+
             $name = 'base_price';
             $label = __('Base Price (VND)', 'cosiana-rental');
             $type = 'number';
@@ -60,6 +71,15 @@ $entityLabel = $label;
             include COSIANA_RENTAL_DIR . 'templates/components/form-field.php';
             ?>
         </table>
+
+        <?php
+        // Render ACF custom fields (if ACF is active and field groups assigned)
+        if ($isEdit && !empty($item['id'])) {
+            \Cosiana\Integrations\AcfRoomTypeIntegration::renderFields(
+                (int) $item['id']
+            );
+        }
+        ?>
 
         <?php submit_button($isEdit ? sprintf(__('Update %s', 'cosiana-rental'), esc_html($entityLabel)) : sprintf(__('Add %s', 'cosiana-rental'), esc_html($entityLabel))); ?>
     </form>

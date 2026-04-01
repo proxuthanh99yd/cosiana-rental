@@ -7,6 +7,7 @@ namespace Cosiana\Admin\Controllers;
 use Cosiana\Admin\ListTables\RoomTypeListTable;
 use Cosiana\Core\Http\Request;
 use Cosiana\Core\Validation\ValidationException;
+use Cosiana\Integrations\AcfRoomTypeIntegration;
 use Cosiana\Repositories\PropertyRepository;
 use Cosiana\Repositories\RoomTypeRepository;
 use Cosiana\Services\RoomTypeService;
@@ -96,10 +97,11 @@ class RoomTypeController extends AbstractController
     protected function store(Request $request): void
     {
         $request->requireNonce($this->getNonceAction());
-        $data = $request->only(['property_id', 'name', 'base_price']);
+        $data = $request->only(['property_id', 'name', 'base_price', 'price_type']);
 
         try {
-            $this->useCase->create($data);
+            $id = $this->useCase->create($data);
+            AcfRoomTypeIntegration::saveFields((int) $id);
             $this->addNotice('success', __('Room type created successfully.', 'cosiana-rental'));
             $this->redirectToList();
         } catch (ValidationException $e) {
@@ -120,12 +122,13 @@ class RoomTypeController extends AbstractController
     {
         $id = (int) $request->input('id', '0');
         $request->requireNonce($this->getNonceAction());
-        $data = $request->only(['property_id', 'name', 'base_price']);
+        $data = $request->only(['property_id', 'name', 'base_price', 'price_type']);
 
         try {
             $this->useCase->update($id, $data);
+            AcfRoomTypeIntegration::saveFields($id);
             $this->addNotice('success', __('Room type updated successfully.', 'cosiana-rental'));
-            $this->redirectToList();
+            $this->redirectToEdit($id);
         } catch (ValidationException $e) {
             $this->render('admin/room-types/form', [
                 'pageTitle'   => __('Edit Room Type', 'cosiana-rental'),

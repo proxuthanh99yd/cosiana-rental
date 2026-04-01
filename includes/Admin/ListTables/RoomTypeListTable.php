@@ -23,6 +23,7 @@ class RoomTypeListTable extends AbstractListTable
         return [
             'name'          => __('Name', 'cosiana-rental'),
             'property_name' => __('Property', 'cosiana-rental'),
+            'price_type'    => __('Price Type', 'cosiana-rental'),
             'base_price'    => __('Base Price', 'cosiana-rental'),
             'created_at'    => __('Created', 'cosiana-rental'),
         ];
@@ -33,6 +34,7 @@ class RoomTypeListTable extends AbstractListTable
     {
         return [
             'name'       => ['name', false],
+            'price_type' => ['price_type', false],
             'base_price' => ['base_price', false],
             'created_at' => ['created_at', true],
         ];
@@ -61,6 +63,7 @@ class RoomTypeListTable extends AbstractListTable
 
     public function prepare_items(): void
     {
+        $this->setupColumnHeaders();
         $sortableKeys = array_keys($this->getSortableColumns());
         $requestedOrderby = isset($_GET['orderby']) ? sanitize_text_field($_GET['orderby']) : '';
         $orderby = in_array($requestedOrderby, $sortableKeys, true) ? $requestedOrderby : 'id';
@@ -126,6 +129,21 @@ class RoomTypeListTable extends AbstractListTable
     public function column_base_price($item): string
     {
         return esc_html(number_format((int) $item['base_price'], 0, ',', '.') . ' VND');
+    }
+
+    /**
+     * Custom column renderer for the price_type column.
+     *
+     * @param array<string, mixed> $item
+     */
+    public function column_price_type($item): string
+    {
+        $labels = [
+            'monthly' => __('Monthly', 'cosiana-rental'),
+            'daily'   => __('Daily', 'cosiana-rental'),
+        ];
+
+        return esc_html($labels[$item['price_type'] ?? 'monthly'] ?? ($item['price_type'] ?? 'monthly'));
     }
 
     /**
