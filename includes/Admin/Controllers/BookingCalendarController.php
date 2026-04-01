@@ -143,8 +143,20 @@ class BookingCalendarController extends AbstractController
             $endDate   = date('Y-m-t', strtotime($startDate));
         }
 
-        $units     = $this->unitRepo->findByPropertyId($propertyId);
-        $contracts = $this->contractRepo->findByPropertyAndDateRange($propertyId, $startDate, $endDate);
+        $units = $this->unitRepo->findByPropertyId($propertyId);
+
+        // Dashboard calendar may request expired contracts too
+        $includeExpired = (bool) ($_GET['include_expired'] ?? false);
+        $statuses = $includeExpired
+            ? ['booking', 'active', 'expired']
+            : ['booking', 'active'];
+
+        $contracts = $this->contractRepo->findByPropertyAndDateRange(
+            $propertyId,
+            $startDate,
+            $endDate,
+            $statuses,
+        );
 
         wp_send_json_success([
             'units'      => $units,

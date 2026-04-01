@@ -32,7 +32,9 @@
     color: #1d2327;
 }
 
-.cosiana-text-right {
+.cosiana-text-right,
+.widefat th.cosiana-text-right,
+.widefat td.cosiana-text-right {
     text-align: right;
 }
 
@@ -60,6 +62,7 @@
     border-radius: 4px;
     font-size: 14px;
     box-sizing: border-box;
+    max-width: 100%;
 }
 
 .cosiana-quick-pay__field input:focus,
@@ -233,6 +236,30 @@
     margin-top: -4px;
 }
 
+/* ── Invoice Type Badge ────────────────────────────── */
+
+.cosiana-type-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.cosiana-type--deposit {
+    background-color: #8c5fc7;
+}
+
+.cosiana-type--rent {
+    background-color: #2271b1;
+}
+
+.cosiana-type--adjustment {
+    background-color: #dba617;
+}
+
 /* ── Create Invoice Modal ────────────────────────── */
 
 .cosiana-create-invoice-modal {
@@ -243,6 +270,30 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+}
+
+/* ── Change Unit Modal ───────────────────────────── */
+
+.cosiana-change-unit-modal {
+    max-width: 520px;
+}
+
+.cosiana-change-unit-modal .cosiana-quick-pay__info {
+    background: #f0f0f1;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cosiana-change-unit-modal .cosiana-cu__preview-box {
+    margin-top: 4px;
+}
+
+.cosiana-change-unit-modal .cosiana-cu__preview-box th {
+    width: 45%;
+    text-align: left;
 }
 
 /* ── Invoice Table Actions ────────────────────────── */

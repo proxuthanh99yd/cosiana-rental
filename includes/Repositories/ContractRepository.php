@@ -180,11 +180,32 @@ class ContractRepository extends AbstractRepository
      *
      * @return array<int, array<string, mixed>>
      */
-    public function findByPropertyAndDateRange(int $propertyId, string $startDate, string $endDate): array
-    {
+    /**
+     * @param list<string> $statuses Contract statuses to include (default: booking, active).
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByPropertyAndDateRange(
+        int $propertyId,
+        string $startDate,
+        string $endDate,
+        array $statuses = ['booking', 'active'],
+    ): array {
         $unitsTable     = $this->wpdb->prefix . 'cosiana_units';
         $roomTypesTable = $this->wpdb->prefix . 'cosiana_room_types';
         $tenantsTable   = $this->wpdb->prefix . 'cosiana_tenants';
+
+        // Build safe IN clause for statuses
+        $allowed = ['booking', 'active', 'terminated', 'expired'];
+        $safe = array_intersect($statuses, $allowed);
+        if (empty($safe)) {
+            $safe = ['booking', 'active'];
+        }
+        $placeholders = implode(',', array_fill(0, count($safe), '%s'));
+
+        $params = array_merge(
+            [$propertyId, $endDate, $startDate],
+            $safe,
+        );
 
         $query = $this->wpdb->prepare(
             "SELECT c.id, c.unit_id, c.start_date, c.end_date, c.status, c.rent_amount,
@@ -196,12 +217,10 @@ class ContractRepository extends AbstractRepository
              WHERE rt.property_id = %d
                AND c.start_date <= %s
                AND c.end_date >= %s
-               AND c.status IN ('booking', 'active')
+               AND c.status IN ({$placeholders})
                AND c.deleted_at IS NULL
              ORDER BY c.start_date ASC",
-            $propertyId,
-            $endDate,
-            $startDate,
+            ...$params,
         );
 
         $results = $this->wpdb->get_results($query, ARRAY_A);

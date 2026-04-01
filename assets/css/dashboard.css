@@ -1,0 +1,354 @@
+/* Cosiana Rental — Dashboard Styles */
+
+/* Dashboard */
+
+/* ── Header ── */
+.cosiana-dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.cosiana-dash-header h1 {
+    margin-bottom: 0;
+}
+
+.cosiana-dash-filter select {
+    min-width: 200px;
+    vertical-align: middle;
+}
+
+/* ── Two-Column Grid ── */
+.cosiana-dash-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .cosiana-dash-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Unit Status Grid ── */
+.cosiana-unit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.cosiana-unit-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.cosiana-unit-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cosiana-unit--available {
+    background: #e5f5e8;
+}
+
+.cosiana-unit--occupied {
+    background: #e7f1fa;
+}
+
+.cosiana-unit--reserved {
+    background: #fef8e7;
+}
+
+.cosiana-unit-count {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.cosiana-unit--available .cosiana-unit-count { color: #00a32a; }
+.cosiana-unit--occupied  .cosiana-unit-count { color: #2271b1; }
+.cosiana-unit--reserved  .cosiana-unit-count { color: #dba617; }
+
+.cosiana-unit-label {
+    font-size: 13px;
+    color: #50575e;
+    margin-top: 4px;
+}
+
+/* ── Revenue breakdown ── */
+.cosiana-revenue-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.cosiana-revenue-row + .cosiana-revenue-row {
+    border-top: 1px solid #f0f0f1;
+}
+
+.cosiana-revenue-label {
+    font-size: 13px;
+    color: #50575e;
+}
+
+.cosiana-revenue-amount {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+    font-variant-numeric: tabular-nums;
+}
+
+.cosiana-revenue--muted {
+    color: #787c82;
+    font-weight: 400;
+}
+
+/* ── Quick Actions ── */
+.cosiana-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+/* ── Alert Items ── */
+.cosiana-alert-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: opacity 0.15s;
+}
+
+.cosiana-alert-item + .cosiana-alert-item {
+    margin-top: 8px;
+}
+
+.cosiana-alert-item:hover {
+    opacity: 0.85;
+}
+
+.cosiana-alert-item span:nth-child(2) {
+    flex: 1;
+}
+
+.cosiana-alert-item .dashicons:last-child {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+}
+
+.cosiana-alert--warning {
+    background: #fef8e7;
+    color: #996800;
+}
+
+.cosiana-alert--danger {
+    background: #fce8e8;
+    color: #8a1116;
+}
+
+/* ── Contract table link ── */
+.cosiana-contract-link {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* ── Days badge ── */
+.cosiana-days-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cosiana-days--urgent {
+    background: #fce8e8;
+    color: #8a1116;
+}
+
+.cosiana-days--warn {
+    background: #fef8e7;
+    color: #996800;
+}
+
+.cosiana-days--ok {
+    background: #f0f0f1;
+    color: #50575e;
+}
+
+/* ── Dashboard Calendar Widget ── */
+
+.cosiana-dash-calendar-panel {
+    overflow: hidden;
+}
+
+.cosiana-dash-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+.cosiana-dash-cal-header__left h2 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cosiana-dash-cal-header__left .dashicons {
+    color: #2271b1;
+}
+
+.cosiana-dash-cal-header__right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Property selector in calendar header */
+.cosiana-dash-cal-property {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    padding: 0 8px 0 6px;
+}
+
+.cosiana-dash-cal-property .dashicons {
+    color: #787c82;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.cosiana-dash-cal-property select {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    padding: 4px 4px;
+    min-width: 140px;
+    cursor: pointer;
+    outline: none;
+}
+
+/* View mode buttons in dashboard */
+.cosiana-dash-view-modes {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    overflow: visible;
+    position: relative;
+}
+
+.cosiana-dash-view-btn {
+    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    color: #50575e;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+    line-height: 1.4;
+}
+
+.cosiana-dash-view-btn:hover {
+    background: #e8e8e8;
+}
+
+.cosiana-dash-view-btn--active {
+    background: #2271b1;
+    color: #fff;
+}
+
+.cosiana-dash-view-btn--active:hover {
+    background: #135e96;
+}
+
+.cosiana-dash-view-custom-wrap {
+    position: relative;
+}
+
+/* Navigation in dashboard */
+.cosiana-dash-cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Stats bar adjustments for dashboard */
+.cosiana-dash-cal-stats {
+    margin: 0;
+    border-radius: 0;
+    border-top: 1px solid #f0f0f1;
+    border-bottom: 1px solid #f0f0f1;
+    padding: 8px 16px;
+}
+
+.cosiana-dash-cal-stats .cosiana-cal-stat--booking .cosiana-cal-stat__value {
+    color: #dba617;
+}
+
+/* Calendar container inside panel */
+.cosiana-dash-calendar-panel .cosiana-calendar-container {
+    max-height: 420px;
+    overflow: auto;
+}
+
+.cosiana-dash-calendar-panel .cosiana-calendar-container .cosiana-calendar-empty {
+    padding: 40px 20px;
+}
+
+/* Booking status bar color */
+.cosiana-bar--booking {
+    background: linear-gradient(135deg, #f0c33c, #dba617);
+}
+
+.cosiana-cal-day--booking {
+    background: rgba(219, 166, 23, 0.06);
+}
+
+.cosiana-dot--booking {
+    background: #dba617;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .cosiana-dash-cal-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .cosiana-dash-cal-header__right {
+        width: 100%;
+    }
+}
