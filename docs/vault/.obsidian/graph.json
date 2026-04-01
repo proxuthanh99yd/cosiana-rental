@@ -1,0 +1,72 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "tag:#architecture",
+      "color": {
+        "a": 1,
+        "rgb": 2271409
+      }
+    },
+    {
+      "query": "tag:#domain",
+      "color": {
+        "a": 1,
+        "rgb": 9199872
+      }
+    },
+    {
+      "query": "tag:#service",
+      "color": {
+        "a": 1,
+        "rgb": 14407229
+      }
+    },
+    {
+      "query": "tag:#presentation",
+      "color": {
+        "a": 1,
+        "rgb": 3447003
+      }
+    },
+    {
+      "query": "tag:#database",
+      "color": {
+        "a": 1,
+        "rgb": 14177041
+      }
+    },
+    {
+      "query": "tag:#flow",
+      "color": {
+        "a": 1,
+        "rgb": 43818
+      }
+    },
+    {
+      "query": "tag:#runbook",
+      "color": {
+        "a": 1,
+        "rgb": 8947848
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": true,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.5,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 0.8342357516947827,
+  "close": true
+}
